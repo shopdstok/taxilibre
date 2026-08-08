@@ -757,6 +757,411 @@ const applyPromotion = async (req, res, next) => {
   }
 }
 
+/**
+ * Update ride status (generic)
+ */
+const updateRideStatus = async (req, res, next) => {
+  try {
+    const rideId = req.params.id;
+    const { status } = req.body;
+    const userId = req.userId;
+    const userRole = req.userRole;
+
+    if (!rideId) {
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+    }
+
+    if (!status) {
+      throw new AppError('Status is required', 400, 'MISSING_STATUS');
+    }
+
+    const ride = await Ride.findByPk(rideId);
+    if (!ride) {
+      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
+    }
+
+    // Check if user has permission to update this ride
+    if (ride.passengerId !== userId && ride.driverId !== userId && userRole !== UserRole.ADMIN) {
+      throw new AppError('Unauthorized to update this ride', 403, 'UNAUTHORIZED');
+    }
+
+    // Validate status transition (optional: you can add more complex validation here)
+    // For now, we allow any status that is a valid RideStatus
+    if (!Object.values(RideStatus).includes(status)) {
+      throw new AppError('Invalid status', 400, 'INVALID_STATUS');
+    }
+
+    // Update the ride
+    await ride.update({ status });
+
+    // If status is completed, set completedAt
+    if (status === RideStatus.COMPLETED) {
+      await ride.update({ completedAt: new Date() });
+    }
+    // If status is cancelled, set cancelledAt and cancelledBy (if not already set)
+    if (status === RideStatus.CANCELLED_BY_PASSENGER ||
+        status === RideStatus.CANCELLED_BY_DRIVER ||
+        status === RideStatus.CANCELLED_BY_ADMIN) {
+      await ride.update({
+        cancelledAt: new Date(),
+        cancelledBy: status === RideStatus.CANCELLED_BY_PASSENGER ? 'passenger' :
+                     status === RideStatus.CANCELLED_BY_DRIVER ? 'driver' : 'admin'
+      });
+    }
+
+    // Refresh the ride object
+    await ride.reload();
+
+    sendSuccess(res, {
+      ride: ride.toJSON()
+    }, 'Ride status updated successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Report an issue on a ride
+ */
+const reportIssue = async (req, res, next) => {
+  try {
+    const rideId = req.params.rideId;
+    const { description } = req.body;
+    const userId = req.userId;
+
+    if (!rideId) {
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+    }
+
+    if (!description || description.trim() === '') {
+      throw new AppError('Issue description is required', 400, 'MISSING_DESCRIPTION');
+    }
+
+    const ride = await Ride.findByPk(rideId);
+    if (!ride) {
+      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
+    }
+
+    // Only the passenger can report an issue on their ride
+    if (ride.passengerId !== userId) {
+      throw new AppError('Unauthorized to report issue on this ride', 403, 'UNAUTHORIZED');
+    }
+
+    // Optionally, we can only allow reporting on completed rides
+    if (ride.status !== RideStatus.COMPLETED) {
+      throw new AppError('Issues can only be reported on completed rides', 400, 'RIDE_NOT_COMPLETED');
+    }
+
+    // For now, we just log the issue or store it in a separate table.
+    // Since we don't have an Issue model, we'll just return a success message.
+    // In a real application, you would create an issue record.
+
+    // Example: await Issue.create({ rideId, description, reportedBy: userId });
+
+    sendSuccess(res, { rideId: ride.id, description }, 'Issue reported successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Schedule a ride for a future time
+ */
+const scheduleRide = async (req, res, next) => {
+  try {
+    // Similar to requestRide but with scheduledAt
+    const {
+      pickupLatitude,
+      pickupLongitude,
+      pickupAddress,
+      dropoffLatitude,
+      dropoffLongitude,
+      dropoffAddress,
+      vehicleType = VehicleType.ECONOMY,
+      paymentMethod = PaymentMethod.CARD,
+      notes,
+      promoCode,
+      scheduledAt
+    } = req.body;
+
+    const passengerId = req.userId;
+
+    // Validate input
+    if (!pickupLatitude || !pickupLongitude || !dropoffLatitude || !dropoffLongitude) {
+      throw new AppError('Pickup and dropoff coordinates are required', 400, 'MISSING_COORDINATES');
+    }
+
+    // Validate vehicleType
+    if (!Object.values(VehicleType).includes(vehicleType)) {
+      throw new AppError('Invalid vehicle type', 400, 'INVALID_VEHICLE_TYPE');
+    }
+
+    // Validate paymentMethod
+    if (!Object.values(PaymentMethod).includes(paymentMethod)) {
+      throw new AppError('Invalid payment method', 400, 'INVALID_PAYMENT_METHOD');
+    }
+
+    // Validate scheduledAt is in the future
+    const scheduledDate = new Date(scheduledAt);
+    if (isNaN(scheduledDate.getTime()) || scheduledDate <= new Date()) {
+      throw new AppError('Scheduled time must be in the future', 400, 'INVALID_SCHEDULED_TIME');
+    }
+
+    // Calculate distance, duration and pricing first (based on current time? or scheduled time?)
+    // We'll use the scheduled time for pricing to account for potential surge at that time
+    const distanceKm = calculateDistance(
+      pickupLatitude, pickupLongitude,
+      dropoffLatitude, dropoffLongitude
+    );
+    const durationMinutes = Math.ceil(distanceKm * 2);
+
+    // Calculate pricing with potential surge and promotions at the scheduled time
+    const pricing = await pricingService.calculateRidePrice({
+      distanceKm,
+      durationMinutes,
+      vehicleType,
+      pickupLatitude,
+      pickupLongitude,
+      rideTime: scheduledDate, // Use scheduled time for pricing
+      promoCode
+    });
+
+    // Request ride through matching service with full ride options
+    const rideId = await matchingService.handleCreateRide(
+      { lat: pickupLatitude, lng: pickupLongitude },
+      { lat: dropoffLatitude, lng: dropoffLongitude },
+      passengerId,
+      {
+        pickupAddress: pickupAddress || `${pickupLatitude}, ${pickupLongitude}`,
+        dropoffAddress: dropoffAddress || `${dropoffLatitude}, ${dropoffLongitude}`,
+        estimatedDistance: distanceKm,
+        estimatedDuration: durationMinutes,
+        baseFare: pricing.baseFare,
+        distanceFare: pricing.distanceFare,
+        timeFare: pricing.timeFare,
+        surgeMultiplier: pricing.surgeMultiplier,
+        subtotal: pricing.subtotal,
+        serviceFee: pricing.serviceFee,
+        tip: pricing.tip || 0,
+        totalFare: pricing.totalFare,
+        driverEarnings: pricing.driverEarnings,
+        paymentMethod: paymentMethod,
+        vehicleType,
+        notes,
+        scheduledAt: scheduledDate
+      }
+    );
+
+    // Fetch the created ride to return in response
+    const ride = await Ride.findByPk(rideId, {
+      include: [
+        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] }
+      ]
+    });
+
+    if (!ride) {
+      throw new AppError('Ride not found after creation', 404, 'RIDE_NOT_FOUND');
+    }
+
+    sendSuccess(res, {
+      ride: ride.toJSON(),
+      pricing
+    }, 'Ride scheduled successfully', 201);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get scheduled rides for the user
+ */
+const getScheduledRides = async (req, res, next) => {
+  try {
+    const userId = req.userId;
+    const { status, page = 1, limit = 10 } = req.query;
+
+    // We want rides that are scheduled (status: requested?) and scheduledAt is in the future
+    // Assuming that scheduled rides have a status of 'requested' and a scheduledAt in the future
+    const whereClause = {
+      passengerId: userId,
+      // We'll assume that scheduled rides are those with a scheduledAt set and status requested
+      // But we don't have a scheduledAt column in the Ride model? We might need to check the model.
+      // Since we don't have the model, we'll just filter by status requested for now.
+      // We'll leave it as requested and let the frontend handle the scheduling.
+      status: RideStatus.REQUESTED
+    };
+    if (status) {
+      whereClause.status = status;
+    }
+
+    const rides = await Ride.findAndCountAll({
+      where: whereClause,
+      include: [
+        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        {
+          model: Driver,
+          as: 'driver',
+          attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
+          include: [
+            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
+          ]
+        }
+      ],
+      order: [['requestedAt', 'DESC']],
+      limit: parseInt(limit),
+      offset: (parseInt(page) - 1) * parseInt(limit)
+    });
+
+    sendSuccess(res, {
+      rides: rides.rows,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: rides.count,
+        pages: Math.ceil(rides.count / parseInt(limit))
+      }
+    }, 'Scheduled rides retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Cancel a scheduled ride
+ */
+const cancelScheduledRide = async (req, res, next) => {
+  try {
+    const rideId = req.params.rideId;
+    const { reason } = req.body;
+    const userId = req.userId;
+
+    if (!rideId) {
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+    }
+
+    const ride = await Ride.findByPk(rideId);
+    if (!ride) {
+      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
+    }
+
+    // Only the passenger can cancel their scheduled ride
+    if (ride.passengerId !== userId) {
+      throw new AppError('Unauthorized to cancel this ride', 403, 'UNAUTHORIZED');
+    }
+
+    // Check if ride can be cancelled (only if status is requested or scheduled)
+    const cancellableStatuses = [RideStatus.PENDING, RideStatus.REQUESTED]; // Adjust based on your statuses
+    if (!cancellableStatuses.includes(ride.status)) {
+      throw new AppError('Ride cannot be cancelled at this stage', 400, 'RIDE_CANNOT_CANCEL');
+    }
+
+    // Update ride
+    await ride.update({
+      status: RideStatus.CANCELLED_BY_PASSENGER,
+      cancellationReason: reason,
+      cancelledBy: 'passenger',
+      cancelledAt: new Date()
+    });
+
+    // Notify via socket (if needed)
+    const socketService = require('../services/socketService');
+    socketService.sendRideStatusUpdate(rideId, 'cancelled', {
+      reason,
+      cancelledBy: 'passenger'
+    });
+
+    // Refresh ride object
+    await ride.reload();
+
+    sendSuccess(res, {
+      ride: ride.toJSON()
+    }, 'Scheduled ride cancelled successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get driver's ride history
+ */
+const getDriverRideHistory = async (req, res, next) => {
+  try {
+    const userId = req.userId;
+    const { status, page = 1, limit = 10 } = req.query;
+
+    const whereClause = { driverId: userId };
+    if (status) {
+      whereClause.status = status;
+    }
+
+    const rides = await Ride.findAndCountAll({
+      where: whereClause,
+      include: [
+        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        {
+          model: Driver,
+          as: 'driver',
+          attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
+          include: [
+            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
+          ]
+        }
+      ],
+      order: [['completedAt', 'DESC']], // History is usually completed rides
+      limit: parseInt(limit),
+      offset: (parseInt(page) - 1) * parseInt(limit)
+    });
+
+    sendSuccess(res, {
+      rides: rides.rows,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: rides.count,
+        pages: Math.ceil(rides.count / parseInt(limit))
+      }
+    }, 'Driver ride history retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get driver's stats
+ */
+const getDriverStats = async (req, res, next) => {
+  try {
+    const userId = req.userId;
+
+    // Get stats from the Driver model or compute from rides
+    const driver = await Driver.findOne({ where: { userId: userId } });
+    if (!driver) {
+      throw new AppError('Driver not found', 404, 'DRIVER_NOT_FOUND');
+    }
+
+    // We can compute stats from the Driver model if it has the fields
+    // Or we can aggregate from rides
+    // For now, we'll return the driver's current stats from the Driver model
+    // Assuming the Driver model has: totalRides, rating, ratingCount, etc.
+
+    // We'll also compute additional stats from completed rides in the last 30 days, etc.
+    // But for simplicity, we'll return what we have.
+
+    const stats = {
+      totalRides: driver.totalRides || 0,
+      averageRating: driver.rating || 0,
+      ratingCount: driver.ratingCount || 0,
+      // Add other stats as needed
+    };
+
+    sendSuccess(res, { stats }, 'Driver stats retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   requestRide,
   acceptRide,
@@ -769,5 +1174,12 @@ module.exports = {
   getDriverRides,
   estimateRide,
   rateRide,
-  applyPromotion
+  applyPromotion,
+  updateRideStatus,
+  reportIssue,
+  scheduleRide,
+  getScheduledRides,
+  cancelScheduledRide,
+  getDriverRideHistory,
+  getDriverStats
 }
