@@ -1,0 +1,15 @@
+
+# Preserve execute permissions for node_modules binaries
+*/node_modules/.bin/* text eol=lf
+
+# Ensure proper line endings for shell scripts
+*.sh text eol=lf
+
+# Ensure proper line endings for other common text files
+*.js text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+
