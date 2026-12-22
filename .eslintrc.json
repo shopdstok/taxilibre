@@ -1,0 +1,29 @@
+{
+  "root": true,
+  "env": {
+    "node": true,
+    "browser": true,
+    "es2022": true,
+    "jest": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "module",
+    "ecmaFeatures": {
+      "jsx": true
+    }
+  },
+  "ignorePatterns": [
+    "node_modules/",
+    "**/node_modules/",
+    "**/dist/",
+    "**/build/",
+    "**/.expo/",
+    "**/coverage/",
+    "backend/logs/",
+    "backend/uploads/",
+    "playwright-report/",
+    "test-results/",
+    "functions/"
+  ]
+}
