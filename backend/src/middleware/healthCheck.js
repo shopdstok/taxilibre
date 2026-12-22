@@ -95,6 +95,7 @@ async function metrics (req, res) {
       }
     } catch (e) {
       // Redis might not be available
+      redisInfo = { status: 'error' }
     }
 
     res.json({

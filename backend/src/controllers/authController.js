@@ -1,4 +1,4 @@
-'use strict';
+'use strict'
 
 const { User, Profile, Driver, Sequelize } = require('../models')
 const jwtService = require('../services/jwtService')
@@ -7,28 +7,35 @@ const emailService = require('../services/emailService')
 const auditLogService = require('../services/auditLogService')
 const oauth2Service = require('../services/oauth2Service')
 const { sendSuccess } = require('../utils/response')
+const logger = require('../utils/logger')
 const AppError = require('../middleware/errorMiddleware').AppError
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const logAuth = async (action, data = {}) => {
   try {
     await auditLogService.logAuthEvent({ action, success: true, ...data })
-  } catch {
+  } catch (error) {
     // Ne jamais bloquer le flux principal si l'audit échoue
+    logger.warn('Audit log failed:', error.message)
   }
 }
 
 // ─── Register ─────────────────────────────────────────────────────────────────
 const register = async (req, res, next) => {
   try {
-    const { email, password, name, phone, role = 'passenger' } = req.body
+    const { email, password, name, phone } = req.body
+    const role = req.body.role || 'passenger'
 
     if (!email || !password || !name) {
       throw new AppError('Email, password, and name are required', 400, 'MISSING_FIELDS')
     }
 
-    if (role === 'admin' && email !== 'fh.lebazar@gmail.com') {
-      throw new AppError('Admin registration is forbidden', 403, 'ADMIN_REGISTRATION_FORBIDDEN')
+    if (!['passenger', 'driver'].includes(role)) {
+      throw new AppError('Only passenger and driver registration is allowed', 403, 'ROLE_REGISTRATION_FORBIDDEN')
+    }
+
+    if (typeof password !== 'string' || password.length < 12) {
+      throw new AppError('Password must be at least 12 characters', 400, 'WEAK_PASSWORD')
     }
 
     const existingUser = await User.findOne({ where: { email } })
@@ -41,39 +48,34 @@ const register = async (req, res, next) => {
     const firstName = nameParts[0] || name
     const lastName = nameParts.slice(1).join(' ') || nameParts[0] || ''
 
-    // Create User (without profile fields)
-    const user = await User.create({
-      email,
-      password,
-      role
-    })
+    const user = await User.sequelize.transaction(async (transaction) => {
+      const createdUser = await User.create({
+        email,
+        passwordHash: password,
+        role
+      }, { transaction })
 
-    // Create Profile
-    await Profile.create({
-      userId: user.id,
-      firstName,
-      lastName,
-      phone: phone || null,
-      language: 'fr',
-      currency: 'EUR'
-    })
+      await Profile.create({
+        userId: createdUser.id,
+        firstName,
+        lastName,
+        phone: phone || null,
+        language: 'fr',
+        currency: 'EUR'
+      }, { transaction })
 
-    // Create Driver profile if role is driver
-    if (role === 'driver') {
-      try {
+      if (role === 'driver') {
         await Driver.create({
-          userId: user.id,
+          userId: createdUser.id,
           status: 'OFFLINE',
           isVerified: false,
           walletBalance: 0,
           payoutMethod: 'WEEKLY'
-          // other fields have defaults
-        })
-      } catch (driverErr) {
-        // Ne pas bloquer si la création du profil driver échoue
-        console.warn('[Auth] Driver profile creation failed:', driverErr.message)
+        }, { transaction })
       }
-    }
+
+      return createdUser
+    })
 
     const tokens = await jwtService.generateTokenPair(user)
 
@@ -113,8 +115,9 @@ const login = async (req, res, next) => {
     // Update lastLoginAt (column may not exist; we can ignore)
     try {
       await user.update({ lastLoginAt: new Date() })
-    } catch {
+    } catch (error) {
       // colonne peut ne pas exister encore
+      logger.debug('lastLoginAt update skipped:', error.message)
     }
 
     const tokens = await jwtService.generateTokenPair(user)
@@ -223,8 +226,9 @@ const logout = async (req, res, next) => {
 
     try {
       await jwtService.revokeRefreshToken(token)
-    } catch {
+    } catch (error) {
       // Token déjà révoqué ou invalide
+      logger.debug('Refresh token revocation skipped:', error.message)
     }
 
     await logAuth('logout', {
@@ -247,8 +251,9 @@ const logoutAll = async (req, res, next) => {
 
     try {
       await jwtService.revokeAllUserTokens(userId)
-    } catch {
+    } catch (error) {
       // Tokens déjà révoqués
+      logger.debug('Token revocation skipped:', error.message)
     }
 
     await logAuth('logout_all', {
@@ -274,8 +279,8 @@ const changePassword = async (req, res, next) => {
       throw new AppError('Current password and new password are required', 400, 'MISSING_PASSWORDS')
     }
 
-    if (newPassword.length < 6) {
-      throw new AppError('New password must be at least 6 characters', 400, 'PASSWORD_TOO_SHORT')
+    if (typeof newPassword !== 'string' || newPassword.length < 12) {
+      throw new AppError('New password must be at least 12 characters', 400, 'PASSWORD_TOO_SHORT')
     }
 
     const user = await User.findByPk(userId)
@@ -288,7 +293,8 @@ const changePassword = async (req, res, next) => {
       throw new AppError('Current password is incorrect', 401, 'INVALID_CURRENT_PASSWORD')
     }
 
-    await user.update({ password: newPassword })
+    await user.update({ passwordHash: newPassword })
+    await jwtService.revokeAllUserTokens(userId)
 
     await logAuth('password_changed', {
       userId,
@@ -344,6 +350,10 @@ const resetPassword = async (req, res, next) => {
       throw new AppError('Token and new password are required', 400, 'MISSING_FIELDS')
     }
 
+    if (typeof password !== 'string' || password.length < 12) {
+      throw new AppError('New password must be at least 12 characters', 400, 'PASSWORD_TOO_SHORT')
+    }
+
     const user = await User.findOne({
       where: {
         resetPasswordToken: token,
@@ -355,10 +365,11 @@ const resetPassword = async (req, res, next) => {
       throw new AppError('Invalid or expired reset token', 400, 'INVALID_TOKEN')
     }
 
-    user.password = password
+    user.passwordHash = password
     user.resetPasswordToken = null
     user.resetPasswordExpires = null
     await user.save()
+    await jwtService.revokeAllUserTokens(user.id)
 
     await logAuth('password_reset', {
       userId: user.id,

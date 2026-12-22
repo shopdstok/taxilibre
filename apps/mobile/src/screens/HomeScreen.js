@@ -58,6 +58,7 @@ const HomeScreen = ({ navigation }) => {
         setStats(statsResponse.data.statistics);
       }
     } catch (error) {
+      console.error('Failed to load home data:', error.message);
     } finally {
       setLoading(false);
     }

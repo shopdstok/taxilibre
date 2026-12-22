@@ -1,6 +1,7 @@
 const EventBus = require('../services/eventBus')
 const PushNotificationService = require('../services/pushNotificationService')
 const { Ride, User, Driver } = require('../models')
+const logger = require('../utils/logger')
 
 /**
  * Background Worker for processing events from Redis Streams
@@ -107,6 +108,7 @@ class NotificationWorker {
         })
       }
     } catch (error) {
+      logger.error('Failed to handle RIDE_REQUESTED event:', error)
     }
   }
 
@@ -128,6 +130,7 @@ class NotificationWorker {
         eta
       })
     } catch (error) {
+      logger.error('Failed to handle RIDE_ACCEPTED event:', error)
     }
   }
 
@@ -153,6 +156,7 @@ class NotificationWorker {
         licensePlate: ride.driver.vehicles?.[0]?.licensePlate || 'N/A'
       })
     } catch (error) {
+      logger.error('Failed to handle DRIVER_ARRIVED event:', error)
     }
   }
 
@@ -171,6 +175,7 @@ class NotificationWorker {
         destination: ride.dropoffAddress
       })
     } catch (error) {
+      logger.error('Failed to handle RIDE_STARTED event:', error)
     }
   }
 
@@ -206,6 +211,7 @@ class NotificationWorker {
         })
       }
     } catch (error) {
+      logger.error('Failed to handle RIDE_COMPLETED event:', error)
     }
   }
 

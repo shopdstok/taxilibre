@@ -86,6 +86,7 @@ const BookRideScreen = ({ navigation }) => {
         setRideEstimate(response.data.estimate);
       }
     } catch (error) {
+      console.warn('Failed to fetch ride estimate:', error.message);
     }
   };
 

@@ -615,12 +615,4 @@ class DatabaseService {
   }
 }
 
-// Initialize UserSession model (if not already in models)
-try {
-  const { UserSession } = require('../models');
-} catch (error) {
-  // UserSession model might not exist yet, we'll handle it gracefully
-  // In a real implementation, we would ensure the model exists
-}
-
 module.exports = new DatabaseService();

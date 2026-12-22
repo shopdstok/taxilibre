@@ -1,5 +1,6 @@
 const winston = require('winston')
 const path = require('path')
+const fs = require('fs')
 
 const logFormat = winston.format.printf(({ level, message, timestamp, ...meta }) => {
   const metaString = Object.keys(meta).length ? JSON.stringify(meta) : ''
@@ -16,12 +17,13 @@ const transports = [
 // Transport fichier : UNIQUEMENT en développement local (pas sur Vercel)
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
   try {
+    fs.mkdirSync(path.join(__dirname, '../../logs'), { recursive: true })
     transports.push(new winston.transports.File({
       filename: path.join(__dirname, '../../logs/error.log'),
       level: 'error'
     }))
   } catch (e) {
-    // Silencieux : le dossier logs n'existe peut-être pas
+    console.warn('File log transport disabled:', e.message)
   }
 }
 

@@ -178,6 +178,7 @@ export const AuthProvider = ({ children }) => {
         await axios.post(`${API_BASE_URL}/v1/auth/logout`, { refreshToken: storedRefreshToken });
       }
     } catch (error) {
+      console.error('Logout request failed:', error);
     } finally {
       // Clear state
       setUser(null);
