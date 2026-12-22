@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Login from './pages/Login';
@@ -8,6 +8,7 @@ import Rides from './pages/Rides';
 import Users from './pages/Users';
 import Revenue from './pages/Revenue';
 import Support from './pages/Support';
+import SurgePricing from './pages/SurgePricing';
 import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -45,6 +46,7 @@ function App() {
         <Route path="/rides"     element={<ProtectedRoute><Rides /></ProtectedRoute>} />
         <Route path="/users"     element={<ProtectedRoute><Users /></ProtectedRoute>} />
         <Route path="/revenue"   element={<ProtectedRoute><Revenue /></ProtectedRoute>} />
+        <Route path="/surge"     element={<ProtectedRoute><SurgePricing /></ProtectedRoute>} />
         <Route path="/support"   element={<ProtectedRoute><Support /></ProtectedRoute>} />
         <Route path="/settings"  element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 

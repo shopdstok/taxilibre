@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
@@ -34,10 +33,11 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, []);
 
-  const storeAuthData = async (token, user) => {
+  const storeAuthData = async (token, refreshToken, user) => {
     try {
       // Store sensitive data using SecureStore
       await SecureStore.setItemAsync('taxilibre_token', token);
+      await SecureStore.setItemAsync('taxilibre_refresh_token', refreshToken);
       await SecureStore.setItemAsync('taxilibre_user', JSON.stringify(user));
     } catch (error) {
       console.error('Failed to store authentication data:', error);
@@ -48,8 +48,9 @@ export const AuthProvider = ({ children }) => {
     try {
       // Retrieve sensitive data using SecureStore
       const storedToken = await SecureStore.getItemAsync('taxilibre_token');
+      const storedRefreshToken = await SecureStore.getItemAsync('taxilibre_refresh_token');
       const storedUser = await SecureStore.getItemAsync('taxilibre_user');
-      return { token: storedToken, user: storedUser ? JSON.parse(storedUser) : null };
+      return { token: storedToken, refreshToken: storedRefreshToken, user: storedUser ? JSON.parse(storedUser) : null };
     } catch (error) {
       console.error('Failed to retrieve authentication data:', error);
       return { token: null, user: null };
@@ -60,6 +61,7 @@ export const AuthProvider = ({ children }) => {
     try {
       // Remove sensitive data using SecureStore
       await SecureStore.deleteItemAsync('taxilibre_token');
+      await SecureStore.deleteItemAsync('taxilibre_refresh_token');
       await SecureStore.deleteItemAsync('taxilibre_user');
     } catch (error) {
       console.error('Failed to remove authentication data:', error);
@@ -78,11 +80,11 @@ export const AuthProvider = ({ children }) => {
         
         // Verify token is still valid
         try {
-          const response = await axios.get(`${API_BASE_URL}/auth/profile`);
+          const response = await axios.get(`${API_BASE_URL}/v1/auth/profile`);
           if (response.data.success) {
-            setUser(response.data.user);
+            setUser(response.data.data.user);
             // Update stored user with fresh data
-            await SecureStore.setItemAsync('taxilibre_user', JSON.stringify(response.data.user));
+            await SecureStore.setItemAsync('taxilibre_user', JSON.stringify(response.data.data.user));
           } else {
             await logout();
           }
@@ -100,13 +102,14 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       setLoading(true);
-      const response = await axios.post(`${API_BASE_URL}/auth/login`, {
+      const response = await axios.post(`${API_BASE_URL}/v1/auth/login`, {
         email,
         password
       });
 
       if (response.data.success) {
-        const { user: userData, token: newToken } = response.data;
+        const { user: userData, tokens } = response.data.data;
+        const newToken = tokens.accessToken;
         
         // Store in state
         setUser(userData);
@@ -114,7 +117,7 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         
         // Store securely
-        await storeAuthData(newToken, userData);
+        await storeAuthData(newToken, tokens.refreshToken, userData);
         
         return { success: true };
       } else {
@@ -136,10 +139,11 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       setLoading(true);
-      const response = await axios.post(`${API_BASE_URL}/auth/register`, userData);
+      const response = await axios.post(`${API_BASE_URL}/v1/auth/register`, userData);
 
       if (response.data.success) {
-        const { user: newUser, token: newToken } = response.data;
+        const { user: newUser, tokens } = response.data.data;
+        const newToken = tokens.accessToken;
         
         // Store in state
         setUser(newUser);
@@ -147,7 +151,7 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         
         // Store securely
-        await storeAuthData(newToken, newUser);
+        await storeAuthData(newToken, tokens.refreshToken, newUser);
         
         return { success: true };
       } else {
@@ -170,7 +174,8 @@ export const AuthProvider = ({ children }) => {
     try {
       // Call logout endpoint if token exists
       if (token) {
-        await axios.post(`${API_BASE_URL}/auth/logout`);
+        const storedRefreshToken = await SecureStore.getItemAsync('taxilibre_refresh_token');
+        await axios.post(`${API_BASE_URL}/v1/auth/logout`, { refreshToken: storedRefreshToken });
       }
     } catch (error) {
     } finally {
@@ -189,10 +194,10 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (profileData) => {
     try {
-      const response = await axios.put(`${API_BASE_URL}/users/profile`, profileData);
+      const response = await axios.put(`${API_BASE_URL}/v1/users/profile`, profileData);
       
       if (response.data.success) {
-        const updatedUser = response.data.user;
+        const updatedUser = response.data.data.user;
         setUser(updatedUser);
         // Update secure storage
         await SecureStore.setItemAsync('taxilibre_user', JSON.stringify(updatedUser));
@@ -214,13 +219,16 @@ export const AuthProvider = ({ children }) => {
 
   const refreshToken = async () => {
     try {
-      const response = await axios.post(`${API_BASE_URL}/auth/refresh`);
+      const storedRefreshToken = await SecureStore.getItemAsync('taxilibre_refresh_token');
+      if (!storedRefreshToken) throw new Error('Refresh token is missing');
+      const response = await axios.post(`${API_BASE_URL}/v1/auth/refresh-token`, { refreshToken: storedRefreshToken });
       
       if (response.data.success) {
-        const { token: newToken } = response.data;
+        const { accessToken: newToken, refreshToken: rotatedRefreshToken } = response.data.data.tokens;
         setToken(newToken);
         // Update secure storage
         await SecureStore.setItemAsync('taxilibre_token', newToken);
+        await SecureStore.setItemAsync('taxilibre_refresh_token', rotatedRefreshToken);
         
         return { success: true };
       } else {

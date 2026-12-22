@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
-import { LoadingSpinner, Button } from '../components/common';
+import { Button } from '../components/common';
 import { theme } from '../theme';
 
 const LoginScreen = ({ navigation }) => {

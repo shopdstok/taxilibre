@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { adminAPI } from '../services/api.js';
-import toast from 'react-hot-toast';
 
 const STATUS_LABELS = {
   pending:    'En attente',

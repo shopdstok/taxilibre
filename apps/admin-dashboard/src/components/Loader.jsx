@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function Loader({ message = 'Chargement...', fullScreen = false }) {
   const content = (
     <div className="text-center">

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme';
-import { Card, Button, LoadingSpinner } from '../components/common';
+import { Card } from '../components/common';
 
 const DriverScreen = () => {
   const [isOnline, setIsOnline] = useState(false);

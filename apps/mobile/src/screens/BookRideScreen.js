@@ -1,20 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   Alert,
   ScrollView,
   Modal
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLocation } from '../contexts/LocationContext';
-import { LoadingSpinner, Button, Card } from '../components/common';
+import { LoadingSpinner, Button } from '../components/common';
 import { LocationSearch, RideSummary, VehicleSelector } from '../components/ride';
 import { theme } from '../theme';
 import { API_BASE_URL } from '../config/api';

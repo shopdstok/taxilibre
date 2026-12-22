@@ -1,10 +1,10 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import { Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { 
+import Constants from 'expo-constants';
+import {
   HomeScreen, 
   LoginScreen, 
   DriverScreen,
@@ -32,6 +32,8 @@ const AuthStack = () => (
 
 // Bottom Tabs
 const MainTabs = () => {
+  const variant = Constants.expoConfig?.extra?.variant || 'passenger';
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -48,9 +50,15 @@ const MainTabs = () => {
         headerShown: false,
       })}
     >
-      <Tab.Screen name="Passenger" component={HomeScreen} />
-      <Tab.Screen name="Driver" component={DriverScreen} />
-      <Tab.Screen name="Admin" component={AdminScreen} />
+      {variant === 'passenger' && (
+        <Tab.Screen name="Passenger" component={HomeScreen} />
+      )}
+      {variant === 'driver' && (
+        <Tab.Screen name="Driver" component={DriverScreen} />
+      )}
+      {variant === 'passenger' && (
+        <Tab.Screen name="Admin" component={AdminScreen} />
+      )}
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );

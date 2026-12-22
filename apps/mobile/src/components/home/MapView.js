@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import MapViewNative, { Marker } from 'react-native-maps';
 import { theme } from '../../theme';

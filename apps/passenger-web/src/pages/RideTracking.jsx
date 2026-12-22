@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { rideAPI } from '../services/api';
-import { MapPinIcon, ClockIcon, CreditCardIcon, StarIcon, RefreshCwIcon } from '@heroicons/react/24/outline';
+import { StarIcon } from '@heroicons/react/24/outline';
 
 export default function RideTracking() {
   const { rideId } = useParams();

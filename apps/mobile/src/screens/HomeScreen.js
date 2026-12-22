@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLocation } from '../contexts/LocationContext';
 import { LoadingSpinner, Card, Button } from '../components/common';
-import { MapView, LocationCard, QuickActions, RecentRides } from '../components/home';
+import { QuickActions, RecentRides } from '../components/home';
 import { theme } from '../theme';
 import { API_BASE_URL } from '../config/api';
 import axios from 'axios';
