@@ -1,0 +1,19 @@
+{
+  "name": "taxilibre-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "backend",
+    "shared",
+    "services/*"
+  ],
+  "scripts": {
+    "mobile:passenger": "npm run passenger --prefix apps/mobile",
+    "mobile:driver": "npm run driver --prefix apps/mobile",
+    "backend:dev": "npm run dev --prefix backend",
+    "admin:dev": "npm run dev --prefix apps/admin-dashboard",
+    "driver:web": "npm run dev --prefix apps/driver-web",
+    "passenger:web": "npm run dev --prefix apps/passenger-web"
+  }
+}

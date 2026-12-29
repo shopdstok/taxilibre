@@ -1,0 +1,38 @@
+{
+  "cli": {
+    "version": ">= 7.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "passenger-preview": {
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "passenger"
+      }
+    },
+    "driver-preview": {
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "driver"
+      }
+    },
+    "passenger-production": {
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "passenger"
+      }
+    },
+    "driver-production": {
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "driver"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
