@@ -45,7 +45,6 @@ const createRateLimiterStore = async (prefix) => {
 let generalStore = null
 let authStore = null
 let sensitiveStore = null
-let userStore = null
 
 // General rate limiter - 100 requests per 15 minutes
 const generalLimiter = rateLimit({
@@ -79,39 +78,13 @@ const sensitiveLimiter = rateLimit({
   legacyHeaders: false
 })
 
-// Per-user rate limiter (requires authentication)
-const userLimiter = (options = {}) => {
-  const {
-    windowMs = 15 * 60 * 1000, // 15 minutes
-    max = 100, // max requests per user per window
-    message = 'Too many requests from this user, please try again later.',
-    keyGenerator = (req) => {
-      // Use user ID if available, otherwise fall back to IP
-      return req.user?.id || req.ip || 'anonymous'
-    }
-  } = options
-
-  return rateLimit({
-    // Store will be set dynamically below
-    windowMs,
-    max,
-    message,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator,
-    skipFailedRequests: false,
-    skipSuccessfulRequests: false
-  })
-}
-
 // Initialize stores asynchronously
 const initializeStores = async () => {
   try {
-    [generalStore, authStore, sensitiveStore, userStore] = await Promise.all([
+    [generalStore, authStore, sensitiveStore] = await Promise.all([
       createRateLimiterStore('rl:general:'),
       createRateLimiterStore('rl:auth:'),
-      createRateLimiterStore('rl:sensitive:'),
-      createRateLimiterStore('rl:user:')
+      createRateLimiterStore('rl:sensitive:')
     ])
 
     // Assign stores to limiters
@@ -137,7 +110,6 @@ initializeStores().catch(err => {
 })
 
 // For userLimiter, we need to create a wrapper that initializes the store
-const originalUserLimiter = userLimiter
 const userLimiterWithInit = (options = {}) => {
   // Initialize store for this specific limiter instance
   return createRateLimiterStore('rl:user:').then(store => {

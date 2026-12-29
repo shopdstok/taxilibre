@@ -1,4 +1,4 @@
-const { sequelize } = require('../config/database')
+const twilio = require('twilio')
 
 /**
  * SMS Service for sending text messages via Twilio
@@ -11,7 +11,7 @@ class SMSService {
     if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
       // Only initialize Twilio if Account SID is valid (starts with AC)
       if (process.env.TWILIO_ACCOUNT_SID.startsWith('AC')) {
-        this.client = require('twilio')(
+        this.client = twilio(
           process.env.TWILIO_ACCOUNT_SID,
           process.env.TWILIO_AUTH_TOKEN
         )

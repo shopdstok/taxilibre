@@ -2,10 +2,10 @@
 // Spec : userId, tokenHash, expiresAt. Restaura le modele supprime pendant le
 // rework des modeles. Compatible avec refreshTokenService (colonne token)
 // + tokenHash present pour durcissement futur (rotation RS256, Spec).
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const RefreshToken = sequelize.define('RefreshToken', {
   id: {
@@ -70,9 +70,9 @@ const RefreshToken = sequelize.define('RefreshToken', {
     { fields: ['userId'] },
     { unique: true, fields: ['token'] }
   ]
-});
+})
 
 // Associations definies dans models/index.js (db.RefreshToken.belongsTo User).
-RefreshToken.associate = () => {};
+RefreshToken.associate = () => {}
 
-module.exports = RefreshToken;
+module.exports = RefreshToken

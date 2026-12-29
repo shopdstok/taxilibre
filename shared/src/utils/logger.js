@@ -1,5 +1,5 @@
 // shared/src/utils/logger.js
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'production') || (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production');
 
 const logger = {
   debug: (...args) => {

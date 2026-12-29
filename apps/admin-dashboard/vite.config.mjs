@@ -24,8 +24,8 @@ export default defineConfig({
   ],
   base: '/',
   server: {
-    port: 5173,
-    host: true,
+    port: 5174,
+    host: '127.0.0.1',
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:3003',
@@ -44,8 +44,12 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom', 'zustand']
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|zustand|scheduler|use-sync-external-store)[\\/]/.test(id)) {
+              return 'vendor'
+            }
+          }
         }
       }
     }

@@ -1,31 +1,36 @@
 import React, { useState } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { RatingStars } from '../components/Rating/RatingStars';
-import { TipSelection } from '../components/Rating/TipSelection';
-import { CommentInput } from '../components/Rating/CommentInput';
-import { IssueSelection } from '../components/Rating/IssueSelection';
-import { Button } from '../components/UI/Button';
+import { useNavigate, useParams } from 'react-router-dom';
+import RatingStars from '../components/Rating/RatingStars';
+import TipSelection from '../components/Rating/TipSelection';
+import { Button } from 'shared/src/components/Button';
+
+// Missing stubs
+const CommentInput = ({ value, onValueChange }: any) => (
+  <textarea
+    className="w-full p-3 border rounded-lg"
+    value={value}
+    onChange={(e) => onValueChange(e.target.value)}
+    placeholder="Ajouter un commentaire..."
+  />
+);
+const IssueSelection = ({ selectedIssues, onIssuesChange }: any) => (
+  <div className="text-sm text-gray-500 italic">Signaler un problème (Prochainement disponible)</div>
+);
 
 const RideRating: React.FC = () => {
-  const dispatch = useAppDispatch();
-  const navigation = useNavigation();
-  const route = useRoute();
+  const navigate = useNavigate();
+  const { rideId } = useParams<{ rideId: string }>();
 
-  const { rideId } = route.params as { rideId: string };
-  const { rating: currentRating, comment: currentComment, tip: currentTip, issues: currentIssues } = useAppSelector(
-    (state: any) => state.ratingData || {}
-  );
-
-  const [rating, setRating] = useState(currentRating || 0);
-  const [comment, setComment] = useState(currentComment || '');
-  const [tip, setTip] = useState(currentTip || 0);
-  const [issues, setIssues] = useState(currentIssues || []);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [tip, setTip] = useState(0);
+  const [issues, setIssues] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (rating < 1) {
       setError('Please select a rating');
       return;
@@ -35,19 +40,10 @@ const RideRating: React.FC = () => {
     setError(null);
 
     try {
-      // Dispatch individual actions to update rating data
-      dispatch.setRating(rating);
-      dispatch.setComment(comment);
-      dispatch.setTip(tip);
-      dispatch.setIssues(issues);
-      
-      // In a real app, we would also send this to the server via an API call
-      // For now, we'll just update the local state and show success
-      
+      // API call to submit rating would go here
       setSuccess(true);
-      // Navigate back after delay
       setTimeout(() => {
-        navigation.goBack();
+        navigate('/');
       }, 1500);
     } catch (err: any) {
       setError(err.message || 'Failed to submit rating');
@@ -69,7 +65,7 @@ const RideRating: React.FC = () => {
           <p className="text-gray-600">
             Votre évaluation aidera à améliorer notre service pour tous les utilisateurs.
           </p>
-          <Button onClick={() => navigation.goBack()}>Retour à l'accueil</Button>
+          <Button onClick={() => navigate('/')}>Retour à l'accueil</Button>
         </div>
       </div>
     );
@@ -85,7 +81,7 @@ const RideRating: React.FC = () => {
           </p>
         </div>
 
-        <form onClick={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div className="flex items-center">
               <span className="mr-3 text-gray-600">Note : </span>
@@ -115,13 +111,12 @@ const RideRating: React.FC = () => {
           <div className="flex items-center justify-between">
             <Button
               variant="outline"
-              onClick={() => navigation.goBack()}
+              onClick={() => navigate('/')}
               className="flex-1 mr-3"
             >
               Ignorer
             </Button>
             <Button
-              isLoading={submitting}
               onClick={handleSubmit}
               disabled={submitting}
             >
@@ -136,8 +131,8 @@ const RideRating: React.FC = () => {
           </div>
         )}
       </div>
+    </div>
     );
-  );
 };
 
 export default RideRating;

@@ -1,8 +1,8 @@
 // Enhanced Vehicle Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Vehicle = sequelize.define('Vehicle', {
   id: {
@@ -107,25 +107,25 @@ const Vehicle = sequelize.define('Vehicle', {
     { fields: ['type'] },
     { fields: ['isAccessible'] }
   ]
-});
+})
 
 // Instance methods
 Vehicle.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Check if vehicle is valid for service
 Vehicle.prototype.isValidForService = function () {
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getFullYear()
   return this.year >= (currentYear - 10) && // Not older than 10 years
-         this.licensePlate && 
-         this.brand && 
+         this.licensePlate &&
+         this.brand &&
          this.model &&
-         this.seats >= 1;
-};
+         this.seats >= 1
+}
 
 // Associations (to be defined elsewhere)
 // Vehicle.belongsTo(models.Driver, { foreignKey: 'driverId', onDelete: 'CASCADE' });
 
-module.exports = Vehicle;
+module.exports = Vehicle

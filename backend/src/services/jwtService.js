@@ -1,14 +1,7 @@
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto')
-let redis
-try {
-  redis = require('../config/redis')
-} catch (e) {
-  redis = {
-    get: async () => null,
-    setex: async () => {}
-  }
-}
+const redisConfig = require('../config/redis')
+const redis = redisConfig.kv || redisConfig
 const refreshTokenService = require('./refreshTokenService')
 const { logger } = require('../services/loggingService')
 
@@ -17,12 +10,14 @@ const { logger } = require('../services/loggingService')
  */
 class JWTService {
   constructor () {
-    this.JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production'
-    this.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'your-super-secret-refresh-key-change-in-production'
+    const isTest = process.env.NODE_ENV === 'test'
+    this.JWT_SECRET = process.env.JWT_SECRET || (isTest ? crypto.randomBytes(32).toString('hex') : '')
+    if (this.JWT_SECRET.length < 32 || /replace|change.?me|placeholder|example/i.test(this.JWT_SECRET)) {
+      throw new Error('JWT_SECRET must be configured with at least 32 non-placeholder characters')
+    }
     this.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m'
     this.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d'
     this.BLACKLIST_PREFIX = 'jwt:blacklist:'
-    logger.info('JWTService created with secret:', this.JWT_SECRET.substring(0, 10) + '...') // Log first 10 chars
   }
 
   /**
@@ -70,7 +65,6 @@ class JWTService {
    */
   async verifyAccessToken (token) {
     try {
-      logger.debug('JWTService.verifyAccessToken using secret:', this.JWT_SECRET.substring(0, 10) + '...')
       const decoded = jwt.verify(token, this.JWT_SECRET, {
         issuer: 'taxilibre',
         audience: 'taxilibre-users'
@@ -84,7 +78,7 @@ class JWTService {
 
       return decoded
     } catch (error) {
-      logger.error('JWTService.verifyAccessToken error:', error.message)
+      logger.warn('Access token verification failed', { error: error.name })
       throw new Error('Invalid access token')
     }
   }

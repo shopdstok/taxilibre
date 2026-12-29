@@ -1,7 +1,5 @@
 'use strict'
 
-const { AppError } = require('./errorMiddleware')
-
 // ─── Import schemas ───────────────────────────────────────────────────────────
 let registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
   sendOTPSchema, verifyOTPSchema, changePasswordSchema, updateProfileSchema
@@ -34,10 +32,24 @@ const validateSchema = (schema, req, res, next) => {
   if (!schema) return next()
 
   try {
-    schema.parse(req.body)
+    const parsed = schema.safeParse(req.body)
+    if (!parsed.success) {
+      const errors = (parsed.error.issues || []).map(err => ({
+        field: err.path?.join('.') || 'unknown',
+        message: err.message
+      }))
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        error: 'VALIDATION_ERROR',
+        details: errors
+      })
+    }
+
+    req.body = parsed.data
     next()
   } catch (error) {
-    const errors = (error.errors || []).map(err => ({
+    const errors = (error.issues || error.errors || []).map(err => ({
       field: err.path?.join('.') || 'unknown',
       message: err.message
     }))

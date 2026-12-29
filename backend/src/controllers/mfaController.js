@@ -1,5 +1,4 @@
 const MFAService = require('../services/mfaService')
-const { UserMFA } = require('../models')
 
 class MFAController {
   /**

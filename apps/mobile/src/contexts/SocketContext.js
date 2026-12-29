@@ -155,12 +155,9 @@ export const SocketProvider = ({ children }) => {
         newSocket.close();
       };
     } else {
-      // Disconnect socket if not authenticated
-      if (socket) {
-        socket.close();
-        setSocket(null);
-        setConnected(false);
-      }
+      // Disconnect socket if not authenticated (cleanup already closed it)
+      setSocket(null);
+      setConnected(false);
     }
   }, [isAuthenticated, token, user]);
 

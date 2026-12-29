@@ -1,6 +1,6 @@
 import React from 'react';
-import LocationSearch from '../../Location/LocationSearch';
-import LocationHistory from '../../Location/LocationHistory';
+import LocationSearch from '../Location/LocationSearch';
+import LocationHistory from '../Location/LocationHistory';
 
 interface LocationInputProps {
   type: 'pickup' | 'dropoff';

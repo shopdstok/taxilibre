@@ -1,5 +1,5 @@
-const { Promotion, User, Ride, Sequelize } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
+const { Promotion, Ride } = require('../models')
+const { sendSuccess } = require('../utils/response')
 const { Op } = require('sequelize')
 const AppError = require('../middleware/errorMiddleware').AppError
 
@@ -36,11 +36,11 @@ const createPromotion = async (req, res, next) => {
     if (type === 'PERCENTAGE' && (value < 0 || value > 100)) {
       throw new AppError('Percentage value must be between 0 and 100', 400, 'INVALID_PERCENTAGE_VALUE')
     }
-    
+
     if (type === 'FIXED_AMOUNT' && value < 0) {
       throw new AppError('Fixed amount value must be positive', 400, 'INVALID_FIXED_AMOUNT_VALUE')
     }
-    
+
     if (type === 'FREE_RIDE' && value !== 1) {
       throw new AppError('Free ride value must be 1 (representing 100% discount)', 400, 'INVALID_FREE_RIDE_VALUE')
     }
@@ -160,15 +160,15 @@ const updatePromotion = async (req, res, next) => {
     // Validate value based on type if being updated
     const typeToValidate = updates.type || promotion.type
     const valueToValidate = updates.value !== undefined ? updates.value : promotion.value
-    
+
     if (typeToValidate === 'PERCENTAGE' && (valueToValidate < 0 || valueToValidate > 100)) {
       throw new AppError('Percentage value must be between 0 and 100', 400, 'INVALID_PERCENTAGE_VALUE')
     }
-    
+
     if (typeToValidate === 'FIXED_AMOUNT' && valueToValidate < 0) {
       throw new AppError('Fixed amount value must be positive', 400, 'INVALID_FIXED_AMOUNT_VALUE')
     }
-    
+
     if (typeToValidate === 'FREE_RIDE' && valueToValidate !== 1) {
       throw new AppError('Free ride value must be 1 (representing 100% discount)', 400, 'INVALID_FREE_RIDE_VALUE')
     }
@@ -176,7 +176,7 @@ const updatePromotion = async (req, res, next) => {
     // Validate date range if being updated
     const startsAtToValidate = updates.startsAt !== undefined ? new Date(updates.startsAt) : promotion.startsAt
     const expiresAtToValidate = updates.expiresAt !== undefined ? new Date(updates.expiresAt) : promotion.expiresAt
-    
+
     if (startsAtToValidate && expiresAtToValidate && startsAtToValidate > expiresAtToValidate) {
       throw new AppError('Start date must be before expiration date', 400, 'INVALID_DATE_RANGE')
     }
@@ -279,7 +279,7 @@ const validatePromotion = async (req, res, next) => {
           promoCode: promotion.code
         }
       })
-      
+
       if (userUsageCount >= promotion.usageLimitPerUser) {
         throw new AppError('You have exceeded the usage limit for this promotion', 400, 'PROMOTION_USAGE_LIMIT_EXCEEDED')
       }

@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "../../../shared/theme.css";
+@config "../tailwind.config.js";
 
 * {
   margin: 0;

@@ -1,8 +1,8 @@
 // Enhanced Profile Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Profile = sequelize.define('Profile', {
   id: {
@@ -102,20 +102,20 @@ const Profile = sequelize.define('Profile', {
     { fields: ['language'] },
     { fields: ['currency'] }
   ]
-});
+})
 
 // Instance methods
 Profile.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Get full name
 Profile.prototype.getFullName = function () {
-  return `${this.firstName} ${this.lastName}`.trim();
-};
+  return `${this.firstName} ${this.lastName}`.trim()
+}
 
 // Associations (to be defined elsewhere)
 // Profile.belongsTo(models.User, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
-module.exports = Profile;
+module.exports = Profile

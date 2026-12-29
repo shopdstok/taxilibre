@@ -1,8 +1,8 @@
 // Notification Model
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Notification = sequelize.define('Notification', {
   id: {
@@ -139,26 +139,26 @@ const Notification = sequelize.define('Notification', {
     { fields: ['paymentId'] },
     { fields: ['promotionId'] }
   ]
-});
+})
 
 // Instance methods
 Notification.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Mark notification as read
 Notification.prototype.markAsRead = async function () {
-  this.isRead = true;
-  this.readAt = new Date();
-  await this.save();
-};
+  this.isRead = true
+  this.readAt = new Date()
+  await this.save()
+}
 
 // Check if notification is expired
 Notification.prototype.isExpired = function () {
-  if (!this.expiresAt) return false;
-  return new Date() > this.expiresAt;
-};
+  if (!this.expiresAt) return false
+  return new Date() > this.expiresAt
+}
 
 // Associations (to be defined elsewhere)
 // Notification.belongsTo(models.User, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -166,4 +166,4 @@ Notification.prototype.isExpired = function () {
 // Notification.belongsTo(models.Payment, { foreignKey: 'paymentId', onDelete: 'SET NULL' });
 // Notification.belongsTo(models.Promotion, { foreignKey: 'promotionId', onDelete: 'SET NULL' });
 
-module.exports = Notification;
+module.exports = Notification

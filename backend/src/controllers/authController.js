@@ -228,7 +228,7 @@ const logout = async (req, res, next) => {
       await jwtService.revokeRefreshToken(token)
     } catch (error) {
       // Token déjà révoqué ou invalide
-      logger.debug('Refresh token revocation skipped:', error.message)
+      logger.debug('Stored credential revocation skipped:', error.message)
     }
 
     await logAuth('logout', {
@@ -253,7 +253,7 @@ const logoutAll = async (req, res, next) => {
       await jwtService.revokeAllUserTokens(userId)
     } catch (error) {
       // Tokens déjà révoqués
-      logger.debug('Token revocation skipped:', error.message)
+      logger.debug('Stored credential revocation skipped:', error.message)
     }
 
     await logAuth('logout_all', {

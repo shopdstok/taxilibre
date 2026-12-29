@@ -79,7 +79,7 @@ class NotificationWorker {
    * Handle ride requested - notify nearby drivers
    */
   async handleRideRequested (payload) {
-    const { rideId, passengerId, pickupLat, pickupLng, estimatedPrice } = payload
+    const { rideId, pickupLat, pickupLng, estimatedPrice } = payload
 
     try {
       const ride = await Ride.findByPk(rideId, {
@@ -116,7 +116,7 @@ class NotificationWorker {
    * Handle ride accepted - notify passenger
    */
   async handleRideAccepted (payload) {
-    const { rideId, driverId, driverName, driverRating, licensePlate, eta } = payload
+    const { rideId, driverName, driverRating, licensePlate, eta } = payload
 
     try {
       const ride = await Ride.findByPk(rideId)
@@ -138,7 +138,7 @@ class NotificationWorker {
    * Handle driver arrived - notify passenger
    */
   async handleDriverArrived (payload) {
-    const { rideId, driverId } = payload
+    const { rideId } = payload
 
     try {
       const ride = await Ride.findByPk(rideId, {
@@ -164,7 +164,7 @@ class NotificationWorker {
    * Handle ride started - notify passenger
    */
   async handleRideStarted (payload) {
-    const { rideId, driverId, passengerId } = payload
+    const { rideId } = payload
 
     try {
       const ride = await Ride.findByPk(rideId)
@@ -183,7 +183,7 @@ class NotificationWorker {
    * Handle ride completed - notify passenger and driver
    */
   async handleRideCompleted (payload) {
-    const { rideId, finalPrice, actualDistance, actualDuration } = payload
+    const { rideId, finalPrice, actualDistance } = payload
 
     try {
       const ride = await Ride.findByPk(rideId, {
@@ -219,7 +219,7 @@ class NotificationWorker {
    * Handle payment processed
    */
   async handlePaymentProcessed (payload) {
-    const { rideId, paymentId, amount, status } = payload
+    const { status } = payload
 
     if (status === 'paid') {
       // Could send receipt email here

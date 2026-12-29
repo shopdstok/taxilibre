@@ -2,11 +2,14 @@
   "name": "taxilibre-monorepo",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=10.8.0"
+  },
   "workspaces": [
     "apps/*",
-    "backend",
-    "shared",
-    "services/*"
+    "backend"
   ],
   "scripts": {
     "mobile:passenger": "npm run passenger --prefix apps/mobile",
@@ -14,6 +17,19 @@
     "backend:dev": "npm run dev --prefix backend",
     "admin:dev": "npm run dev --prefix apps/admin-dashboard",
     "driver:web": "npm run dev --prefix apps/driver-web",
-    "passenger:web": "npm run dev --prefix apps/passenger-web"
+    "passenger:web": "npm run dev --prefix apps/passenger-web",
+    "dev:all": "concurrently --kill-others-on-fail \"npm run backend:dev\" \"npm run admin:dev\" \"npm run passenger:web\" \"npm run driver:web\"",
+    "dev:mobile": "concurrently --kill-others-on-fail \"npm run mobile:passenger\" \"npm run mobile:driver\"",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix apps/driver-web && npm run lint --prefix apps/admin-dashboard",
+    "typecheck": "npm run typecheck --prefix apps/driver-web && npm run typecheck --prefix apps/admin-dashboard",
+    "test": "npm test --prefix backend",
+    "test:watch": "npm run test:watch --prefix backend",
+    "test:coverage": "npm run test:coverage --prefix backend",
+    "build": "npm run build --prefix apps/passenger-web && npm run build --prefix apps/driver-web && npm run build --prefix apps/admin-dashboard",
+    "deps:audit": "npm audit --workspaces",
+    "deps:outdated": "npm outdated --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
   }
 }

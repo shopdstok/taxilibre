@@ -8,6 +8,9 @@ interface User {
   lastName: string;
   email: string;
   phone?: string;
+  role?: string;
+  address?: string;
+  dateOfBirth?: string;
   // Add other user properties as needed
 }
 
@@ -37,8 +40,8 @@ const AuthContext = createContext<{
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (userData: any) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>;
+  register: (userData: any) => Promise<{ success: boolean; error?: string; user?: User }>;
   logout: () => void;
   updateProfile: (profileData: any) => Promise<{ success: boolean; error?: string }>;
   clearError: () => void;
@@ -102,7 +105,7 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
         isAuthenticated: false
       };
     case 'UPDATE_PROFILE':
-      return { ...state, user: { ...state.user, ...action.payload } };
+      return { ...state, user: state.user ? { ...state.user, ...action.payload } : null };
     case 'CLEAR_ERROR':
       return { ...state, error: null };
     default:
@@ -112,7 +115,7 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('taxilibre_token'),
+  token: localStorage.getItem('accessToken'),
   isAuthenticated: false,
   loading: false,
   error: null,
@@ -136,8 +139,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         dispatch({
           type: 'LOGIN_SUCCESS',
           payload: {
-            user: response.data.user,
-            token: state.token
+            user: response.data.data.user,
+            token: state.token || ''
           }
         });
       }
@@ -153,9 +156,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const response = await api.post('/v1/auth/login', { email, password });
 
       if (response.data.success) {
-        const { user, token } = response.data;
+        const { user, tokens } = response.data.data;
+        const token = tokens.accessToken;
 
-        localStorage.setItem('taxilibre_token', token);
+        localStorage.setItem('accessToken', token);
+        localStorage.setItem('refreshToken', tokens.refreshToken);
         api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
         dispatch({
@@ -163,9 +168,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           payload: { user, token }
         });
 
-        return { success: true };
+        return { success: true, user };
       }
-    } catch (error) {
+
+      return { success: false, error: response.data?.message || 'Login failed' };
+    } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Login failed';
       dispatch({
         type: 'LOGIN_FAILURE',
@@ -182,9 +189,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const response = await api.post('/v1/auth/register', userData);
 
       if (response.data.success) {
-        const { user, token } = response.data;
+        const { user, tokens } = response.data.data;
+        const token = tokens.accessToken;
 
-        localStorage.setItem('taxilibre_token', token);
+        localStorage.setItem('accessToken', token);
+        localStorage.setItem('refreshToken', tokens.refreshToken);
         api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
         dispatch({
@@ -192,9 +201,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           payload: { user, token }
         });
 
-        return { success: true };
+        return { success: true, user };
       }
-    } catch (error) {
+
+      return { success: false, error: response.data?.message || 'Registration failed' };
+    } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Registration failed';
       dispatch({
         type: 'REGISTER_FAILURE',
@@ -205,7 +216,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('taxilibre_token');
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
     delete api.defaults.headers.common['Authorization'];
     dispatch({ type: 'LOGOUT' });
   };
@@ -217,11 +229,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (response.data.success) {
         dispatch({
           type: 'UPDATE_PROFILE',
-          payload: response.data.user
+          payload: response.data.data.user
         });
         return { success: true };
       }
-    } catch (error) {
+
+      return { success: false, error: response.data?.message || 'Update failed' };
+    } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Update failed';
       return { success: false, error: errorMessage };
     }

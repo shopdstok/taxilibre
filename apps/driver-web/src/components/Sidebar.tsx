@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Activity, AlertCircle, BarChart2, Calendar, ClipboardList, DollarSign, Home, MapPin, MessageSquare, Settings, User, Truck } from 'lucide-react'
-import { Menu, MenuTrigger, MenuContent, MenuItem, MenuCheckboxItem, Separator } from '@/components/ui/menu'
+import { Activity, AlertCircle, ClipboardList, DollarSign, Home, MapPin, MessageSquare, Settings, Truck, Clock, FileText } from 'lucide-react'
 
 export function Sidebar() {
   return (

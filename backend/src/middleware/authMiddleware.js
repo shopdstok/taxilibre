@@ -1,6 +1,5 @@
 const jwtService = require('../services/jwtService')
 const { User, Driver } = require('../models')
-const { logger } = require('../services/loggingService')
 
 /**
  * Authentication middleware for protecting routes
@@ -12,9 +11,7 @@ const authenticateToken = async (req, res, next) => {
   try {
     // Extract token from header
     const authHeader = req.headers.authorization
-    logger.debug('Auth middleware: authHeader:', authHeader)
     const token = jwtService.extractTokenFromHeader(authHeader)
-    logger.debug('Auth middleware: extracted token:', token ? 'present' : 'null')
 
     if (!token) {
       return res.status(401).json({
@@ -26,14 +23,9 @@ const authenticateToken = async (req, res, next) => {
 
     // Verify token
     const decoded = await jwtService.verifyAccessToken(token)
-    logger.debug('Auth middleware: decoded token:', decoded)
 
     // Find user in database
     let user = await User.findByPk(decoded.id)
-    logger.debug('Auth middleware: decoded id:', decoded.id, 'user found:', user ? user.id : 'null')
-    if (user) {
-      logger.debug('Auth middleware: user.isActive:', user.isActive)
-    }
 
     // If user is a driver, get driver info too
     if (user && user.role === 'driver') {
@@ -83,7 +75,6 @@ const authenticateToken = async (req, res, next) => {
 
     next()
   } catch (error) {
-    logger.error('Auth middleware: error:', error.message)
     return res.status(401).json({
       success: false,
       message: 'Invalid token',
@@ -135,7 +126,7 @@ const requireDriver = (req, res, next) => {
   }
 
   // Check if driver is verified
-  if (req.driver.verificationStatus !== 'approved') {
+  if (req.driver.verificationStatus !== 'APPROVED') {
     return res.status(403).json({
       success: false,
       message: 'Driver verification required',
@@ -170,15 +161,6 @@ const requireAdmin = (req, res, next) => {
       success: false,
       message: 'Admin access required',
       error: 'ADMIN_REQUIRED'
-    })
-  }
-
-  // Verrou: seul fh.lebazar@gmail.com est admin autorise
-  if (req.user.email !== 'fh.lebazar@gmail.com') {
-    return res.status(403).json({
-      success: false,
-      message: 'Admin access denied: unauthorized admin account',
-      error: 'ADMIN_ACCESS_DENIED'
     })
   }
 

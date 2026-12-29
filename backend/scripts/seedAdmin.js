@@ -1,38 +1,37 @@
-'use strict';
+'use strict'
 
 /**
  * Seed Script: Admin Unique TaxiLibre
  * Production-ready - Ne bloque jamais le démarrage du serveur
  */
 
-const path = require('path');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcryptjs')
 
 // ⚠️ MODIFIABLE UNIQUEMENT PAR LE PROPRIÉTAIRE
-const ADMIN_EMAIL    = process.env.ADMIN_EMAIL    || 'fh.lebazar@gmail.com';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Frabi3123#@';
-const ADMIN_FIRSTNAME = 'Admin';
-const ADMIN_LASTNAME  = 'TaxiLibre';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'fh.lebazar@gmail.com'
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Frabi3123#@'
+const ADMIN_FIRSTNAME = 'Admin'
+const ADMIN_LASTNAME = 'TaxiLibre'
 
-async function seedAdmin() {
-  let sequelize;
+async function seedAdmin () {
+  let sequelize
 
   try {
     // Import dynamique pour éviter les erreurs circulaires
-    ({ sequelize } = require('../src/config/database'));
+    ({ sequelize } = require('../src/config/database'))
 
     // Vérifier la connexion
-    await sequelize.authenticate();
-    console.log('[SEED] Database connected');
+    await sequelize.authenticate()
+    console.log('[SEED] Database connected')
 
     // ─── Vérifier si admin existe déjà ───────────────────────────────────────
     const [existing] = await sequelize.query(
-      `SELECT id, role, is_active FROM users WHERE email = :email LIMIT 1`,
+      'SELECT id, role, is_active FROM users WHERE email = :email LIMIT 1',
       {
         replacements: { email: ADMIN_EMAIL },
-        type: 'SELECT',
+        type: 'SELECT'
       }
-    );
+    )
 
     if (existing) {
       // Mettre à jour le rôle et l'état si nécessaire
@@ -42,16 +41,16 @@ async function seedAdmin() {
            SET role = 'admin', is_active = true, updated_at = NOW()
            WHERE email = :email`,
           { replacements: { email: ADMIN_EMAIL } }
-        );
-        console.log(`[SEED] ✅ Admin mis à jour : ${ADMIN_EMAIL}`);
+        )
+        console.log(`[SEED] ✅ Admin mis à jour : ${ADMIN_EMAIL}`)
       } else {
-        console.log(`[SEED] ✅ Admin déjà existant et actif : ${ADMIN_EMAIL}`);
+        console.log(`[SEED] ✅ Admin déjà existant et actif : ${ADMIN_EMAIL}`)
       }
-      return;
+      return
     }
 
     // ─── Créer l'admin ────────────────────────────────────────────────────────
-    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12)
 
     await sequelize.query(
       `INSERT INTO users (
@@ -83,34 +82,33 @@ async function seedAdmin() {
              updated_at = NOW()`,
       {
         replacements: {
-          email:        ADMIN_EMAIL,
-          passwordHash: passwordHash,
-          firstName:    ADMIN_FIRSTNAME,
-          lastName:     ADMIN_LASTNAME,
-        },
+          email: ADMIN_EMAIL,
+          passwordHash,
+          firstName: ADMIN_FIRSTNAME,
+          lastName: ADMIN_LASTNAME
+        }
       }
-    );
+    )
 
-    console.log(`[SEED] ✅ Admin créé avec succès : ${ADMIN_EMAIL}`);
-    console.log('[SEED]    Role: admin | Status: actif | Email vérifié');
-
+    console.log(`[SEED] ✅ Admin créé avec succès : ${ADMIN_EMAIL}`)
+    console.log('[SEED]    Role: admin | Status: actif | Email vérifié')
   } catch (err) {
     // Ne jamais bloquer le démarrage
-    console.warn(`[SEED] ⚠️  Ignoré : ${err.message}`);
+    console.warn(`[SEED] ⚠️  Ignoré : ${err.message}`)
   }
 }
 
-module.exports = seedAdmin;
+module.exports = seedAdmin
 
 // Exécution directe : node scripts/seedAdmin.js
 if (require.main === module) {
   seedAdmin()
     .then(() => {
-      console.log('[SEED] Terminé');
-      process.exit(0);
+      console.log('[SEED] Terminé')
+      process.exit(0)
     })
     .catch(err => {
-      console.error('[SEED] Échec :', err.message);
-      process.exit(1);
-    });
+      console.error('[SEED] Échec :', err.message)
+      process.exit(1)
+    })
 }

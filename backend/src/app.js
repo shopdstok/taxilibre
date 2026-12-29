@@ -2,10 +2,8 @@ const express = require('express')
 const cors = require('cors')
 const helmet = require('helmet')
 const compression = require('compression')
-const { generalLimiter, authLimiter, sensitiveLimiter, userLimiter } = require('./middleware/rateLimiter')
+const { generalLimiter, authLimiter, sensitiveLimiter } = require('./middleware/rateLimiter')
 const { errorHandler } = require('./middleware/errorMiddleware')
-const swaggerUi = require('swagger-ui-express')
-const swaggerSpec = require('./config/swagger')
 const { logger } = require('./services/loggingService')
 const { run } = require('./utils/asyncStorage')
 
@@ -30,36 +28,34 @@ process.on('unhandledRejection', (reason) => {
 
 const app = express()
 
-// Middleware para definir el almacenamiento de contexto asincrónico para RLS
-app.use((req, res, next) => {
-  const store = {
-    userId: req.user?.id ?? '',
-    userRole: req.user?.role ?? ''
-  }
-  return run(store, () => {
-    next()
-  })
-})
-
-// Seguridad
+// Cabeceras de seguridad
 app.use(helmet({
   contentSecurityPolicy: {
-    defaultSrc: ["'self'"],
-    styleSrc: ["'self'", "'unsafe-inline'"],
-    scriptSrc: ["'self'"],
-    imgSrc: ["'self'", 'data:', 'https:']
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:']
+    }
   }
 }))
 
 // Configuración de CORS
 app.use(cors({
   origin: function (origin, callback) {
+    const configuredOrigins = [process.env.CORS_ORIGINS, process.env.CORS_ORIGIN]
+      .filter(Boolean)
+      .flatMap(value => value.split(',').map(origin => origin.trim()))
     const allowedOrigins = [
       'http://localhost',
       'http://localhost:3000',
       'http://localhost:3001',
       'http://localhost:3002',
+      'http://localhost:5173',
+      'http://localhost:5174',
       'http://127.0.0.1:5173',
+      'http://127.0.0.1:5174',
+      ...configuredOrigins,
       process.env.FRONTEND_URL,
       'https://taxilibre.com',
       'https://admin.taxilibre.com',
@@ -75,66 +71,21 @@ app.use(cors({
     if (allowedOrigins.includes(origin)) {
       callback(null, true)
     } else {
-      callback(new Error('No permitido por CORS'))
+      callback(new Error('Non autorisé par CORS'))
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }))
 
-// Limitación de tasa basada en Redis (para scaling horizontal)
-// Aplicar limitador general a todas las rutas
-app.use(generalLimiter)
-
-// Limitación de tasa más estricta para endpoints de autenticación (anti fuerza bruta)
-app.use('/api/v1/auth', authLimiter)
-app.use('/api/v1/oauth', authLimiter)
-app.use('/api/v1/mfa', authLimiter)
-
-// Aplicar limitador para endpoints sensibles
-app.use('/api/v1/payments', sensitiveLimiter)
-app.use('/api/v1/admin', sensitiveLimiter)
-app.use('/api/v1/drivers', sensitiveLimiter) // Assuming drivers endpoints are sensitive
-
-// Middleware para el análisis de cuerpos
+// Middleware pour l'analyse des corps de requête
 app.use(compression())
+app.use('/api/v1/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }))
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
-// Registro de solicitudes
-app.use((req, res, next) => {
-  const start = Date.now()
-
-  res.on('finish', () => {
-    const duration = Date.now() - start
-    if (process.env.NODE_ENV === 'development') {
-      logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`)
-    }
-  })
-
-  next()
-})
-
-// Confianza en el proxy para la detección de IP
-app.set('trust proxy', 1)
-
-// Cabeceras de seguridad
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'DENY')
-  res.setHeader('X-XSS-Protection', '1; mode=block')
-  res.removeHeader('X-Powered-By')
-  next()
-})
-
-// Versionado de API
-app.use('/api/v1', (req, res, next) => {
-  req.apiVersion = 'v1'
-  next()
-})
-
-// Importar y registrar rutas
+// Importation des routes (nécessaire avant les middlewares qui utilisent req.user)
 const authRoutes = require('./routes/auth.routes')
 const userRoutes = require('./routes/userRoutes')
 const driverRoutes = require('./routes/driverRoutes')
@@ -145,9 +96,36 @@ const adminRoutes = require('./routes/adminRoutes')
 const locationRoutes = require('./routes/locationRoutes')
 const oauthRoutes = require('./routes/oauthRoutes')
 const monitoringRoutes = require('./routes/monitoring')
-const socketService = require('./services/socketService')
 
-// Rutas API
+// Trust proxy pour la détection d'IP
+app.set('trust proxy', 1)
+
+// Versionnage de l'API
+app.use('/api/v1', (req, res, next) => {
+  req.apiVersion = 'v1'
+  next()
+})
+
+// Limiters (Redis-based)
+app.use(generalLimiter)
+app.use('/api/v1/auth', authLimiter)
+app.use('/api/v1/oauth', authLimiter)
+app.use('/api/v1/payments', sensitiveLimiter)
+app.use('/api/v1/admin', sensitiveLimiter)
+app.use('/api/v1/drivers', sensitiveLimiter)
+
+// Middleware AsyncLocalStorage pour le RLS (doit être après l'auth si on veut le userId)
+app.use((req, res, next) => {
+  const store = {
+    userId: req.user?.id ?? '',
+    userRole: req.user?.role ?? ''
+  }
+  return run(store, () => {
+    next()
+  })
+})
+
+// Enregistrement des routes
 app.use('/api/v1/auth', authRoutes)
 app.use('/api/v1/users', userRoutes)
 app.use('/api/v1/drivers', driverRoutes)

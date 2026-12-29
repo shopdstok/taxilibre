@@ -34,8 +34,9 @@ const Login = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
 
     // Clear errors when user starts typing
-    if (formErrors[name]) {
-      setFormErrors(prev => ({ ...prev, [name]: '' }));
+    const field = name as keyof FormErrors;
+    if (formErrors[field]) {
+      setFormErrors(prev => ({ ...prev, [field]: '' }));
     }
     if (error) {
       clearError();

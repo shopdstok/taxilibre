@@ -1,7 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const paymentController = require('../controllers/paymentController')
-const { authenticateToken, optionalAuth } = require('../middleware/authMiddleware')
+const { authenticateToken, requireDriver, requireAdmin } = require('../middleware/authMiddleware')
 
 /**
  * @route   POST /api/v1/payments/create-intent
@@ -15,7 +15,7 @@ router.post('/create-intent', authenticateToken, paymentController.createPayment
  * @desc    Confirm payment
  * @access   Private
  */
-router.post('/confirm', optionalAuth, paymentController.confirmPayment)
+router.post('/confirm', authenticateToken, paymentController.confirmPayment)
 
 /**
  * @route   GET /api/v1/payments/:paymentId
@@ -36,7 +36,7 @@ router.get('/', authenticateToken, paymentController.getUserPayments)
  * @desc    Create refund
  * @access   Private (Admin)
  */
-router.post('/refund', authenticateToken, paymentController.createRefund)
+router.post('/refund', authenticateToken, requireAdmin, paymentController.createRefund)
 
 /**
  * @route   POST /api/v1/payments/webhook
@@ -54,34 +54,34 @@ router.post('/webhook', express.raw({ type: 'application/json' }), paymentContro
  * @desc    Create Stripe Connect account for driver
  * @access   Private (Driver)
  */
-router.post('/connect/account', authenticateToken, paymentController.createDriverConnectAccount)
+router.post('/connect/account', authenticateToken, requireDriver, paymentController.createDriverConnectAccount)
 
 /**
  * @route   GET /api/v1/payments/connect/account
  * @desc    Get driver's Stripe Connect account information
  * @access   Private (Driver)
  */
-router.get('/connect/account', authenticateToken, paymentController.getDriverConnectAccount)
+router.get('/connect/account', authenticateToken, requireDriver, paymentController.getDriverConnectAccount)
 
 /**
  * @route   GET /api/v1/payments/connect/account/link
  * @desc    Get or create account link for driver onboarding
  * @access   Private (Driver)
  */
-router.get('/connect/account/link', authenticateToken, paymentController.getDriverOnboardingLink)
+router.get('/connect/account/link', authenticateToken, requireDriver, paymentController.getDriverOnboardingLink)
 
 /**
  * @route   POST /api/v1/payments/connect/payout
  * @desc    Initiate a payout to driver's connected account
  * @access   Private (Driver)
  */
-router.post('/connect/payout', authenticateToken, paymentController.initiateDriverPayout)
+router.post('/connect/payout', authenticateToken, requireDriver, paymentController.initiateDriverPayout)
 
 /**
  * @route   GET /api/v1/payments/connect/payouts
  * @desc    Get driver's payout history
  * @access   Private (Driver)
  */
-router.get('/connect/payouts', authenticateToken, paymentController.getDriverPayoutHistory)
+router.get('/connect/payouts', authenticateToken, requireDriver, paymentController.getDriverPayoutHistory)
 
 module.exports = router

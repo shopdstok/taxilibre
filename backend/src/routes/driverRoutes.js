@@ -47,6 +47,7 @@ router.use(authenticateToken, requireDriver)
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put('/status', driverController.updateStatus)
+router.patch('/status', driverController.updateStatus)
 
 /**
  * @swagger

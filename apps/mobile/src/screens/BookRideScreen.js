@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -48,7 +48,7 @@ const BookRideScreen = ({ navigation }) => {
   const [mapMode, setMapMode] = useState('pickup'); // 'pickup' or 'dropoff'
   
   // Available vehicles
-  const [vehicles, setVehicles] = useState([
+  const [vehicles] = useState([
     { id: 'sedan', name: 'Standard', price: 1.0, capacity: 4, icon: '🚗' },
     { id: 'suv', name: 'SUV', price: 1.5, capacity: 6, icon: '🚙' },
     { id: 'van', name: 'Van', price: 2.0, capacity: 8, icon: '🚐' },
@@ -65,13 +65,7 @@ const BookRideScreen = ({ navigation }) => {
     }
   }, [currentLocation, pickupLocation]);
 
-  useEffect(() => {
-    if (pickupLocation && dropoffLocation && selectedVehicle) {
-      calculateRideEstimate();
-    }
-  }, [pickupLocation, dropoffLocation, selectedVehicle]);
-
-  const calculateRideEstimate = async () => {
+  const calculateRideEstimate = useCallback(async () => {
     try {
       const response = await axios.post(`${API_BASE_URL}/rides/estimate`, {
         pickupLatitude: pickupLocation.latitude,
@@ -88,7 +82,13 @@ const BookRideScreen = ({ navigation }) => {
     } catch (error) {
       console.warn('Failed to fetch ride estimate:', error.message);
     }
-  };
+  }, [pickupLocation, dropoffLocation, selectedVehicle, passengerCount]);
+
+  useEffect(() => {
+    if (pickupLocation && dropoffLocation && selectedVehicle) {
+      calculateRideEstimate();
+    }
+  }, [pickupLocation, dropoffLocation, selectedVehicle, calculateRideEstimate]);
 
   const handleLocationSelect = (location, address, mode) => {
     if (mode === 'pickup') {
@@ -185,7 +185,7 @@ const BookRideScreen = ({ navigation }) => {
       } else {
         Alert.alert('Error', response.data.message || 'Failed to request ride');
       }
-    } catch (error) {
+    } catch {
       Alert.alert('Error', 'Failed to book ride. Please try again.');
     } finally {
       setLoading(false);

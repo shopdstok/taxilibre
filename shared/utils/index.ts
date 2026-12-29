@@ -144,8 +144,9 @@ export const getCurrentLocation = (): Promise<Location> => {
 
 export const getAddressFromCoordinates = async (location: Location): Promise<string> => {
   try {
+    const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_MAPS_API_KEY) || (typeof process !== 'undefined' && process.env?.REACT_APP_GOOGLE_MAPS_API_KEY);
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${location.lat},${location.lng}&key=${process.env.REACT_APP_GOOGLE_MAPS_API_KEY}`
+      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${location.lat},${location.lng}&key=${apiKey}`
     );
     const data = await response.json();
     return data.results[0]?.formatted_address || 'Adresse inconnue';
@@ -156,8 +157,9 @@ export const getAddressFromCoordinates = async (location: Location): Promise<str
 
 export const getCoordinatesFromAddress = async (address: string): Promise<Location | null> => {
   try {
+    const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_MAPS_API_KEY) || (typeof process !== 'undefined' && process.env?.REACT_APP_GOOGLE_MAPS_API_KEY);
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${process.env.REACT_APP_GOOGLE_MAPS_API_KEY}`
+      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
     );
     const data = await response.json();
     const result = data.results[0];

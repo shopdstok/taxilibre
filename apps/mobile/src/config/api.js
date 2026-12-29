@@ -9,7 +9,7 @@ export const endpoints = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     LOGOUT: '/auth/logout',
-    REFRESH: '/auth/refresh',
+    REFRESH: '/auth/refresh-token',
     PROFILE: '/auth/profile',
     CHANGE_PASSWORD: '/auth/change-password',
   },

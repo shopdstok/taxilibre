@@ -5,9 +5,6 @@
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  // Presets allow sharing configurations across multiple files
-  // Apps can use this as a preset and extend it with their own content
-  presets: [],
   theme: {
     extend: {
       // Shared color palette

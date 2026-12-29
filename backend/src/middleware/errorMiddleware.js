@@ -98,19 +98,6 @@ const handleValidationError = (error, req, res, next) => {
 }
 
 /**
- * Handle 404 errors
- */
-const handleNotFound = (req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.originalUrl} not found`,
-    error: 'NOT_FOUND',
-    path: req.originalUrl,
-    method: req.method
-  })
-}
-
-/**
  * Handle async errors
  */
 const handleAsyncError = (error, req, res, next) => {

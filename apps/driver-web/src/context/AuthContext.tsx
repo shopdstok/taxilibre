@@ -1,6 +1,5 @@
-import { createContext, useState, ReactNode, useEffect } from 'react'
+import { createContext, useState, ReactNode, useEffect, useContext } from 'react'
 import { jwtDecode } from 'jwt-decode'
-import { jwtDecode as jwtDecodeFn } from 'jwt-decode' // same
 
 interface User {
   id: string
@@ -16,12 +15,7 @@ interface AuthContextType {
   logout: () => void
 }
 
-const AuthContext = createContext<AuthContextType>({
-  user: null,
-  token: null,
-  login: () => {},
-  logout: () => {},
-})
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => {
@@ -54,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem('token')
+    localStorage.removeItem('refreshToken')
     setToken(null)
     setUser(null)
   }
@@ -66,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useSession = () => {
-  const context = React.useContext(AuthContext)
+  const context = useContext(AuthContext)
   if (!context) {
     throw new Error('useSession must be used within AuthProvider')
   }

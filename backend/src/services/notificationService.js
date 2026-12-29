@@ -1,5 +1,5 @@
 const { logger } = require('./loggingService')
-const { Notification, DeviceToken } = require('../models')
+const { Notification } = require('../models')
 const pushNotificationService = require('./pushNotificationService')
 const emailService = require('./emailService')
 const smsService = require('./smsService')
@@ -20,15 +20,15 @@ class NotificationService {
   async sendPushNotification (userId, notification) {
     try {
       const result = await pushNotificationService.sendToUser(userId, notification)
-      
+
       // Log to audit trail
       await this._logNotification(userId, 'push', notification, result)
-      
+
       return result
     } catch (error) {
-      logger.error('Failed to send push notification', { 
-        userId, 
-        error: error.message 
+      logger.error('Failed to send push notification', {
+        userId,
+        error: error.message
       })
       return { success: false, error: error.message }
     }
@@ -45,21 +45,21 @@ class NotificationService {
       // Get user's phone number from user model
       const { User } = require('../models')
       const user = await User.findByPk(userId)
-      
+
       if (!user || !user.phoneNumber) {
         return { success: false, error: 'User phone number not found' }
       }
-      
+
       const result = await smsService.sendSMS(user.phoneNumber, message)
-      
+
       // Log to audit trail
       await this._logNotification(userId, 'sms', { body: message }, result)
-      
+
       return result
     } catch (error) {
-      logger.error('Failed to send SMS', { 
-        userId, 
-        error: error.message 
+      logger.error('Failed to send SMS', {
+        userId,
+        error: error.message
       })
       return { success: false, error: error.message }
     }
@@ -78,21 +78,21 @@ class NotificationService {
       // Get user's email from user model
       const { User } = require('../models')
       const user = await User.findByPk(userId)
-      
+
       if (!user || !user.email) {
         return { success: false, error: 'User email not found' }
       }
-      
+
       const result = await emailService.sendEmail(user.email, subject, text, html)
-      
+
       // Log to audit trail
       await this._logNotification(userId, 'email', { subject, text, html }, result)
-      
+
       return result
     } catch (error) {
-      logger.error('Failed to send email', { 
-        userId, 
-        error: error.message 
+      logger.error('Failed to send email', {
+        userId,
+        error: error.message
       })
       return { success: false, error: error.message }
     }
@@ -105,7 +105,7 @@ class NotificationService {
    */
   async createInAppNotification (notificationData) {
     const { userId, type, title, message, data = {}, priority = 'NORMAL', expiresAt } = notificationData
-    
+
     try {
       // Create notification in database
       const notification = await Notification.create({
@@ -117,7 +117,7 @@ class NotificationService {
         data,
         expiresAt
       })
-      
+
       // Emit via socket service for real-time delivery
       socketService.sendToUser(userId, 'notification:created', {
         id: notification.id,
@@ -129,15 +129,15 @@ class NotificationService {
         data: notification.data,
         createdAt: notification.createdAt
       })
-      
+
       // Log to audit trail
       await this._logNotification(userId, 'in_app', notificationData, { success: true, notificationId: notification.id })
-      
+
       return notification
     } catch (error) {
-      logger.error('Failed to create in-app notification', { 
-        userId, 
-        error: error.message 
+      logger.error('Failed to create in-app notification', {
+        userId,
+        error: error.message
       })
       throw error
     }
@@ -157,31 +157,31 @@ class NotificationService {
           userId
         }
       })
-      
+
       if (!notification) {
         return { success: false, error: 'Notification not found' }
       }
-      
+
       notification.isRead = true
       notification.readAt = new Date()
       await notification.save()
-      
+
       // Emit via socket service
       socketService.sendToUser(userId, 'notification:read', {
         notificationId,
         userId,
         readAt: notification.readAt
       })
-      
+
       // Log to audit trail
       await this._logNotification(userId, 'mark_as_read', { notificationId }, { success: true })
-      
+
       return { success: true }
     } catch (error) {
-      logger.error('Failed to mark notification as read', { 
-        notificationId, 
+      logger.error('Failed to mark notification as read', {
+        notificationId,
         userId,
-        error: error.message 
+        error: error.message
       })
       return { success: false, error: error.message }
     }
@@ -209,12 +209,12 @@ class NotificationService {
         limit,
         offset
       })
-      
+
       return notifications
     } catch (error) {
-      logger.error('Failed to get unread notifications', { 
-        userId, 
-        error: error.message 
+      logger.error('Failed to get unread notifications', {
+        userId,
+        error: error.message
       })
       return []
     }
@@ -227,7 +227,7 @@ class NotificationService {
    */
   async sendNotification ({ userId, type, title, message, data = {}, channels = ['push'] }) {
     const results = { success: true, channels: {}, errors: [] }
-    
+
     for (const channel of channels) {
       try {
         switch (channel) {
@@ -241,12 +241,12 @@ class NotificationService {
             results.channels.email = await this.sendEmail(userId, title, message)
             break
           case 'in_app':
-            results.channels.in_app = await this.createInAppNotification({ 
-              userId, 
-              type, 
-              title, 
-              message, 
-              data 
+            results.channels.in_app = await this.createInAppNotification({
+              userId,
+              type,
+              title,
+              message,
+              data
             })
             break
           default:
@@ -257,14 +257,14 @@ class NotificationService {
         logger.error('Notification failed', { userId, channel, error: error.message })
       }
     }
-    
+
     if (results.errors.length > 0) {
       results.success = results.errors.length < channels.length
     }
-    
+
     // Log overall notification
     await this._logNotification(userId, 'multi_channel', { type, title, message, channels }, results)
-    
+
     return results
   }
 
@@ -362,20 +362,20 @@ class NotificationService {
    */
   async sendBulkNotification ({ userIds, title, message, channels = ['push'] }) {
     const results = { successCount: 0, failureCount: 0, total: userIds.length }
-    
+
     for (const userId of userIds) {
       try {
         await this.sendNotification({ userId, type: 'BULK', title, message, channels })
         results.successCount++
       } catch (error) {
         results.failureCount++
-        logger.error('Failed to send bulk notification to user', { 
-          userId, 
-          error: error.message 
+        logger.error('Failed to send bulk notification to user', {
+          userId,
+          error: error.message
         })
       }
     }
-    
+
     return results
   }
 
@@ -398,9 +398,9 @@ class NotificationService {
       }).catch(() => {}) // Don't fail if audit log fails
     } catch (error) {
       // Don't let logging errors break the notification flow
-      logger.warn('Failed to log notification to audit trail', { 
-        userId, 
-        error: error.message 
+      logger.warn('Failed to log notification to audit trail', {
+        userId,
+        error: error.message
       })
     }
   }

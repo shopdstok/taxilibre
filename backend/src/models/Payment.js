@@ -1,8 +1,8 @@
 // Enhanced Payment Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Payment = sequelize.define('Payment', {
   id: {
@@ -132,26 +132,26 @@ const Payment = sequelize.define('Payment', {
     { fields: ['stripeChargeId'] },
     { fields: ['currency'] }
   ]
-});
+})
 
 // Instance methods
 Payment.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Check if payment can be refunded
 Payment.prototype.canBeRefunded = function () {
-  return this.status === 'CAPTURED' && 
-         this.refundedAmount < this.amount;
-};
+  return this.status === 'CAPTURED' &&
+         this.refundedAmount < this.amount
+}
 
 // Calculate refundable amount
 Payment.prototype.getRefundableAmount = function () {
-  return this.amount - this.refundedAmount;
-};
+  return this.amount - this.refundedAmount
+}
 
 // Associations (to be defined elsewhere)
 // Payment.belongsTo(models.Ride, { foreignKey: 'rideId', onDelete: 'CASCADE' });
 
-module.exports = Payment;
+module.exports = Payment

@@ -1,8 +1,8 @@
 // Enhanced Rating Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Rating = sequelize.define('Rating', {
   id: {
@@ -111,7 +111,7 @@ const Rating = sequelize.define('Rating', {
   complaintCategory: {
     type: DataTypes.ENUM(
       'SAFETY',
-      'HARASSMENT', 
+      'HARASSMENT',
       'VEHICLE_CONDITION',
       'DRIVER_BEHAVIOR',
       'ROUTE_ISSUE',
@@ -201,18 +201,18 @@ const Rating = sequelize.define('Rating', {
     { fields: ['isFlagged'] },
     { fields: ['createdAt'] }
   ]
-});
+})
 
 // Instance methods
 Rating.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Check if rating is a complaint
 Rating.prototype.isComplaintRating = function () {
-  return this.isComplaint === true;
-};
+  return this.isComplaint === true
+}
 
 // Get average score from category ratings
 Rating.prototype.getAverageCategoryScore = function () {
@@ -222,17 +222,17 @@ Rating.prototype.getAverageCategoryScore = function () {
     this.safety,
     this.communication,
     this.vehicleCondition
-  ].filter(score => score !== null);
-  
-  if (scores.length === 0) return null;
-  
-  const sum = scores.reduce((a, b) => a + b, 0);
-  return Math.round((sum / scores.length) * 10) / 10; // Round to 1 decimal place
-};
+  ].filter(score => score !== null)
+
+  if (scores.length === 0) return null
+
+  const sum = scores.reduce((a, b) => a + b, 0)
+  return Math.round((sum / scores.length) * 10) / 10 // Round to 1 decimal place
+}
 
 // Associations (to be defined elsewhere)
 // Rating.belongsTo(models.Ride, { foreignKey: 'rideId', onDelete: 'CASCADE' });
 // Rating.belongsTo(models.User, { foreignKey: 'fromUserId', as: 'rater' });
 // Rating.belongsTo(models.User, { foreignKey: 'toUserId', as: 'ratedUser' });
 
-module.exports = Rating;
+module.exports = Rating

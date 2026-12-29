@@ -1,17 +1,5 @@
 const { sequelize } = require('../config/database')
-const { User, Ride, Driver, Payment, Review } = require('../models')
-let redis
-try {
-  redis = require('../config/redis')
-} catch (e) {
-  redis = {
-    get: async () => null,
-    setex: async () => {},
-    incr: async () => 1,
-    getAsync: async () => null,
-    setexAsync: async () => {}
-  }
-}
+const { User, Ride, Driver, Payment } = require('../models')
 
 /**
  * Analytics Service for Admin Dashboard
@@ -141,8 +129,6 @@ class AnalyticsService {
    * Get top drivers by various metrics
    */
   static async getTopDrivers (limit = 10, metric = 'earnings') {
-    const whereClause = { status: 'ride_completed' }
-
     if (metric === 'earnings') {
       const drivers = await sequelize.query(`
         SELECT 

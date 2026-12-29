@@ -41,7 +41,7 @@ class GeolocationService {
 
     // Update driver status in database
     await Driver.update(
-      { currentLat: initialLocation.lat, currentLng: initialLocation.lng, lastLocationUpdate: new Date() },
+      { currentLat: initialLocation.lat, currentLng: initialLocation.lng, locationUpdatedAt: new Date() },
       { where: { id: driverId } }
     )
 
@@ -57,7 +57,7 @@ class GeolocationService {
 
     // Update driver status in database
     await Driver.update(
-      { currentLatitude: null, currentLongitude: null, lastLocationUpdate: null },
+      { currentLat: null, currentLng: null, locationUpdatedAt: null },
       { where: { id: driverId } }
     )
 
@@ -82,9 +82,9 @@ class GeolocationService {
     // Update driver in database
     await Driver.update(
       {
-        currentLatitude: location.lat,
-        currentLongitude: location.lng,
-        lastLocationUpdate: new Date()
+        currentLat: location.lat,
+        currentLng: location.lng,
+        locationUpdatedAt: new Date()
       },
       { where: { id: driverId } }
     )
@@ -102,11 +102,11 @@ class GeolocationService {
     if (!location) {
       // Try to get from database
       const driver = await Driver.findByPk(driverId)
-      if (driver && driver.currentLatitude && driver.currentLongitude) {
+      if (driver && driver.currentLat != null && driver.currentLng != null) {
         return {
-          lat: driver.currentLatitude,
-          lng: driver.currentLongitude,
-          updatedAt: driver.lastLocationUpdate,
+          lat: driver.currentLat,
+          lng: driver.currentLng,
+          updatedAt: driver.locationUpdatedAt,
           isOnline: false
         }
       }

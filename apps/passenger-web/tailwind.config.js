@@ -1,1 +1,15 @@
-// Custom Tailwind CSS configuration for passenger web app\n/** @type {import('tailwindcss').Config} */\nexport default {\n  presets: [require('../../shared/tailwind.config.js')],\n  content: [\n    './src/**/*.{html,js,jsx,ts,tsx}',\n    './index.html'\n  ],\n  theme: {\n    extend: {}\n  },\n  plugins: [],\n}
+import sharedConfig from '../../shared/tailwind.config.js';
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  presets: [sharedConfig],
+  content: [
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
+    '../../shared/src/**/*.{js,ts,jsx,tsx}'
+  ],
+  theme: {
+    extend: {}
+  },
+  plugins: [],
+}

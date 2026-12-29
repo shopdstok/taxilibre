@@ -1,5 +1,5 @@
 const { Vehicle, Driver, VehicleType } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
+const { sendSuccess } = require('../utils/response')
 const AppError = require('../middleware/errorMiddleware').AppError
 
 /**
@@ -110,10 +110,12 @@ const getVehicle = async (req, res, next) => {
 
     sendSuccess(res, {
       ...vehicle.toJSON(),
-      driver: vehicle.driver ? {
-        id: vehicle.driver.id,
-        licenseNumber: vehicle.driver.licenseNumber
-      } : null
+      driver: vehicle.driver
+        ? {
+            id: vehicle.driver.id,
+            licenseNumber: vehicle.driver.licenseNumber
+          }
+        : null
     }, 'Vehicle details retrieved successfully')
   } catch (error) {
     next(error)

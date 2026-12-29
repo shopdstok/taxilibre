@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -29,14 +29,7 @@ const HomeScreen = ({ navigation }) => {
   const [recentRides, setRecentRides] = useState([]);
   const [stats, setStats] = useState(null);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadHomeData();
-      requestLocationPermission();
-    }
-  }, [isAuthenticated]);
-
-  const loadHomeData = async () => {
+  const loadHomeData = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -62,7 +55,14 @@ const HomeScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadHomeData();
+      requestLocationPermission();
+    }
+  }, [isAuthenticated, loadHomeData, requestLocationPermission]);
 
   const onRefresh = async () => {
     setRefreshing(true);

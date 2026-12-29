@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // ─── URL Backend ──────────────────────────────────────────────────────────────
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://backend-a9ve.onrender.com';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3003';
 
 console.log('[TaxiLibre Admin] API URL:', API_BASE_URL);
 
@@ -32,9 +32,10 @@ api.interceptors.response.use(
       try {
         const refreshToken = localStorage.getItem('refreshToken');
         if (refreshToken) {
-          const res = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, { refreshToken });
-          const { accessToken } = res.data.data.tokens;
+          const res = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh-token`, { refreshToken });
+          const { accessToken, refreshToken: rotatedRefreshToken } = res.data.data.tokens;
           localStorage.setItem('accessToken', accessToken);
+          localStorage.setItem('refreshToken', rotatedRefreshToken);
           original.headers.Authorization = `Bearer ${accessToken}`;
           return api(original);
         }
@@ -56,7 +57,7 @@ export const authAPI = {
   updateProfile:  (data)        => api.put('/api/v1/auth/profile', data),
   changePassword: (data)        => api.put('/api/v1/auth/change-password', data),
   logout:         (data)        => api.post('/api/v1/auth/logout', data),
-  refreshToken:   (data)        => api.post('/api/v1/auth/refresh', data),
+  refreshToken:   (data)        => api.post('/api/v1/auth/refresh-token', data),
 };
 
 // ─── Admin API ────────────────────────────────────────────────────────────────

@@ -31,13 +31,15 @@ const GoogleMap: React.FC<GoogleMapProps> = ({
   onClick,
   style = { width: '100%', height: '100%' }
 }) => {
-  const mapRef = useRef<google.maps.Map | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     // Load Google Maps script dynamically
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${process.env.REACT_APP_GOOGLE_MAPS_API_KEY}&libraries=places`;
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
     script.async = true;
     script.defer = true;
 
@@ -53,43 +55,45 @@ const GoogleMap: React.FC<GoogleMapProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isLoaded || !mapRef.current) return;
+    if (!isLoaded || !containerRef.current || mapInstanceRef.current) return;
 
-    // Initialize map if not already done
-    if (!(mapRef.current instanceof google.maps.Map)) {
-      mapRef.current = new google.maps.Map(mapRef.current, {
-        center: { lat: center.lat, lng: center.lng },
-        zoom: zoom,
-        mapTypeId: 'roadmap',
-        gestureHandling: 'greedy'
-      });
+    mapInstanceRef.current = new google.maps.Map(containerRef.current, {
+      center: { lat: center.lat, lng: center.lng },
+      zoom: zoom,
+      mapTypeId: 'roadmap',
+      gestureHandling: 'greedy'
+    });
 
-      // Add click listener if provided
-      if (onClick) {
-        mapRef.current.addListener('click', (event) => {
+    // Add click listener if provided
+    if (onClick) {
+      mapInstanceRef.current.addListener('click', (event: google.maps.MapMouseEvent) => {
+        if (event.latLng) {
           onClick({ lat: event.latLng.lat(), lng: event.latLng.lng() });
-        });
-      }
-
-      // Add bounds changed listener
-      if (onBoundsChanged) {
-        mapRef.current.addListener('bounds_changed', () => {
-          onBoundsChanged(mapRef.current.getBounds());
-        });
-      }
+        }
+      });
     }
 
-    // Update map center if changed
-    mapRef.current.setCenter({ lat: center.lat, lng: center.lng });
-    mapRef.current.setZoom(zoom);
+    // Add bounds changed listener
+    if (onBoundsChanged) {
+      mapInstanceRef.current.addListener('bounds_changed', () => {
+        onBoundsChanged(mapInstanceRef.current?.getBounds());
+      });
+    }
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (!mapInstanceRef.current) return;
+
+    mapInstanceRef.current.setCenter({ lat: center.lat, lng: center.lng });
+    mapInstanceRef.current.setZoom(zoom);
 
     // Update markers
     // In a real implementation, we would manage marker instances properly
     // For simplicity, we'll rely on re-rendering with new marker data
-  }, [isLoaded, center.lat, center.lng, zoom, onClick, onBoundsChanged]);
+  }, [isLoaded, center.lat, center.lng, zoom]);
 
   return (
-    <div ref={mapRef} style={style} />
+    <div ref={containerRef} style={style} />
   );
 };
 

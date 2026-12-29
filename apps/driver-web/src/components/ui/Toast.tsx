@@ -1,14 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 
 interface ToastProps {
   title: string
   description?: string
   variant?: 'default' | 'destructive' | 'success'
-}
-
-interface ToastContainerProps {
-  className?: string
 }
 
 export const Toast = () => {

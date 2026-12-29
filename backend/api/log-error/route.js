@@ -1,44 +1,42 @@
 // backend/api/log-error/route.js
-import { NextResponse } from 'next/server';
-const { logger } = require('../../src/services/loggingService');
+import { NextResponse } from 'next/server'
+const { logger } = require('../../src/services/loggingService')
 
-export async function POST(request) {
+export async function POST (request) {
   try {
-    const errorData = await request.json();
-    
+    const errorData = await request.json()
+
     // Valider les données d'erreur
-    const { type, path, method, timestamp, userAgent, ip, error, errorInfo } = errorData;
-    
+
     // Logger structuré pour le monitoring
-    logger.error('TaxiLibre Error Log', { ...errorData });
-    
+    logger.error('TaxiLibre Error Log', { ...errorData })
+
     // Stocker dans la base de données (simulation)
     const errorLog = {
       id: Date.now(),
       ...errorData,
       resolved: false,
       createdAt: new Date().toISOString()
-    };
-    
+    }
+
     // Envoyer à un service de monitoring externe (Sentry, etc.)
     if (process.env.SENTRY_DSN) {
       // Intégration Sentry ici
     }
-    
+
     // Envoyer à Slack/Discord pour notification en temps réel
     if (process.env.SLACK_WEBHOOK_URL) {
-      await sendSlackNotification(errorLog);
+      await sendSlackNotification(errorLog)
     }
-    
+
     return NextResponse.json({
       success: true,
       message: 'Error logged successfully',
       errorId: errorLog.id
-    });
-    
+    })
   } catch (error) {
-    logger.error("Failed to log error", { error: error.message });
-    
+    logger.error('Failed to log error', { error: error.message })
+
     return NextResponse.json(
       {
         success: false,
@@ -46,17 +44,17 @@ export async function POST(request) {
         error: error.message
       },
       { status: 500 }
-    );
+    )
   }
 }
 
 // Envoyer notification à Slack
-async function sendSlackNotification(errorLog) {
+async function sendSlackNotification (errorLog) {
   try {
-    const webhookUrl = process.env.SLACK_WEBHOOK_URL;
-    
-    if (!webhookUrl) return;
-    
+    const webhookUrl = process.env.SLACK_WEBHOOK_URL
+
+    if (!webhookUrl) return
+
     const payload = {
       text: `🚨 TaxiLibre Error: ${errorLog.type}`,
       attachments: [
@@ -87,22 +85,21 @@ async function sendSlackNotification(errorLog) {
           text: errorLog.error?.message || 'No error message'
         }
       ]
-    };
-    
+    }
+
     await fetch(webhookUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
-    });
-    
+    })
   } catch (error) {
-    logger.error("Failed to log error", { error: error.message });
+    logger.error('Failed to log error', { error: error.message })
   }
 }
 
-export async function GET() {
+export async function GET () {
   try {
     // Récupérer les logs d'erreurs (pour le dashboard admin)
     const errorLogs = [
@@ -128,17 +125,16 @@ export async function GET() {
         resolved: true,
         createdAt: new Date(Date.now() - 600000).toISOString()
       }
-    ];
-    
+    ]
+
     return NextResponse.json({
       success: true,
       data: errorLogs,
       total: errorLogs.length
-    });
-    
+    })
   } catch (error) {
-    logger.error("Failed to log error", { error: error.message });
-    
+    logger.error('Failed to log error', { error: error.message })
+
     return NextResponse.json(
       {
         success: false,
@@ -146,6 +142,6 @@ export async function GET() {
         error: error.message
       },
       { status: 500 }
-    );
+    )
   }
 }

@@ -17,18 +17,18 @@ export default defineConfig({
           `<head>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
-    <meta http.expires" content="0" />`
+    <meta http-equiv="Expires" content="0" />`
         );
       },
     },
   ],
-  base: '/driver/',
+  base: '/',
   server: {
     port: 3001,
-    host: true,
+    host: '127.0.0.1',
     proxy: {
       '/api': {
-        target: 'http://localhost:3003',
+        target: 'http://127.0.0.1:3003',
         changeOrigin: true,
         secure: false,
       },
@@ -53,7 +53,9 @@ export default defineConfig({
     exclude: ['leaflet']
   },
   define: {
-    __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
+    'process.env': {},
+    'process.browser': true,
+    __APP_VERSION__: JSON.stringify('1.0.0'),
   },
   assetsInclude: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.svg'],
 })

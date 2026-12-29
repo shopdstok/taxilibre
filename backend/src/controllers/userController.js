@@ -1,6 +1,5 @@
 const { User, Driver, Ride, PaymentMethod } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
-const bcrypt = require('bcryptjs')
+const { sendSuccess } = require('../utils/response')
 const { Op } = require('sequelize')
 const AppError = require('../middleware/errorMiddleware').AppError
 
@@ -313,7 +312,7 @@ const removePaymentMethod = async (req, res, next) => {
       const anotherPaymentMethod = await PaymentMethod.findOne({
         where: { userId, isDefault: false, id: { [Op.ne]: paymentMethodId } }
       })
-      
+
       if (anotherPaymentMethod) {
         await anotherPaymentMethod.update({ isDefault: true })
       }

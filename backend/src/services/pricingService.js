@@ -13,7 +13,7 @@ try {
     setexAsync: async () => {}
   }
 }
-const { Op } = require('sequelize')
+const { Sequelize, Op } = require('sequelize')
 const { logger } = require('./loggingService')
 
 class PricingService {
@@ -43,19 +43,31 @@ class PricingService {
     } = rideData
 
     try {
-      // Get vehicle details to determine type
-      const vehicle = vehicleTypeId ? await Vehicle.findByPk(vehicleTypeId) : null
-      const vehicleType = vehicle ? vehicle.type : 'ECONOMY' // default to ECONOMY
+      // Determine vehicle type string
+      let vehicleType = 'ECONOMY'
+      if (typeof vehicleTypeId === 'string' && !vehicleTypeId.match(/^[0-9a-fA-F-]+$/)) {
+        // vehicleTypeId is already the type string
+        vehicleType = vehicleTypeId
+      } else if (vehicleTypeId) {
+        // vehicleTypeId is an ID, look it up
+        const vehicle = await Vehicle.findByPk(vehicleTypeId)
+        if (vehicle) vehicleType = vehicle.type
+      } else if (rideData.vehicleType) {
+        vehicleType = rideData.vehicleType
+      }
+
+      // Normalize vehicleType case
+      vehicleType = vehicleType.toUpperCase()
 
       // Get pricing zones for pickup and dropoff locations
       const pickupZone = await this.getPricingZone(pickupLatitude, pickupLongitude)
       const dropoffZone = await this.getPricingZone(dropoffLatitude, dropoffLongitude)
-      
+
       // Use pickup zone pricing as primary (or dropoff if pickup not found)
       const pricingZone = pickupZone || dropoffZone
-      
+
       // Get pricing config for vehicle type in this zone
-      const vehiclePricing = this.getVehiclePricing(pricingZone, vehicleType) || 
+      const vehiclePricing = this.getVehiclePricing(pricingZone, vehicleType) ||
                             this.defaultPricing[vehicleType] ||
                             this.defaultPricing.ECONOMY
 
@@ -65,13 +77,7 @@ class PricingService {
       const distancePrice = billableDistance * vehiclePricing.perKm
       const timePrice = durationMinutes * vehiclePricing.perMinute
 
-      let zoneSurcharges = 0
-      if (pickupZone && pickupZone.surcharge) {
-        zoneSurcharges += pickupZone.surcharge
-      }
-      if (dropoffZone && dropoffZone.surcharge) {
-        zoneSurcharges += dropoffZone.surcharge
-      }
+      const zoneSurcharges = 0
 
       const hour = rideTime.getHours()
       const timeMultiplier = this.getTimeMultiplier(hour)
@@ -80,11 +86,12 @@ class PricingService {
       const surgeMultiplier = await this.getSurgeMultiplier(pickupLatitude, pickupLongitude, vehicleType)
 
       const subtotal = basePrice + distancePrice + timePrice + zoneSurcharges
-      const multipliedPrice = subtotal *
+      const calculatedPrice = subtotal *
         surgeMultiplier *
         timeMultiplier *
         weatherMultiplier *
         demandMultiplier
+      const multipliedPrice = Math.max(calculatedPrice, Number(vehiclePricing.minimum) || 0)
 
       const serviceFee = Math.max(multipliedPrice * 0.15, 1.00)
       const taxes = multipliedPrice * 0.10
@@ -94,6 +101,12 @@ class PricingService {
         : { isValid: false, finalPrice: multipliedPrice }
 
       const finalPrice = promoResult.finalPrice + serviceFee + taxes
+      const fareSubtotal = Math.round(multipliedPrice * 100) / 100
+      const normalizedServiceFee = Math.round(serviceFee * 100) / 100
+      const promoDiscount = promoResult.isValid
+        ? Math.round((multipliedPrice - promoResult.finalPrice) * 100) / 100
+        : 0
+      const totalFare = Math.round(finalPrice * 100) / 100
 
       return {
         basePrice: Math.round(basePrice * 100) / 100,
@@ -104,12 +117,23 @@ class PricingService {
         timeMultiplier: Math.round(timeMultiplier * 100) / 100,
         weatherMultiplier: Math.round(weatherMultiplier * 100) / 100,
         demandMultiplier: Math.round(demandMultiplier * 100) / 100,
-        serviceFee: Math.round(serviceFee * 100) / 100,
+        serviceFee: normalizedServiceFee,
         taxes: Math.round(taxes * 100) / 100,
-        promoDiscount: promoResult.isValid
-          ? Math.round((multipliedPrice - promoResult.finalPrice) * 100) / 100
-          : 0,
-        totalPrice: Math.round(finalPrice * 100) / 100,
+        promoDiscount,
+        discountAmount: promoDiscount,
+        promoCode: promoResult.isValid ? promoResult.promoCode : null,
+        totalPrice: totalFare,
+        baseFare: Math.round(basePrice * 100) / 100,
+        distanceFare: Math.round(distancePrice * 100) / 100,
+        timeFare: Math.round(timePrice * 100) / 100,
+        subtotal: fareSubtotal,
+        tip: 0,
+        totalFare,
+        driverEarnings: Math.max(0, Math.round((fareSubtotal - normalizedServiceFee) * 100) / 100),
+        platformFee: normalizedServiceFee,
+        effectiveSurgeMultiplier: Math.round(
+          surgeMultiplier * timeMultiplier * weatherMultiplier * demandMultiplier * 100
+        ) / 100,
         currency: 'EUR',
         breakdown: {
           vehicleType,
@@ -155,28 +179,31 @@ class PricingService {
 
   async getPricingZone (latitude, longitude) {
     try {
-      // First check cache
-      const cacheKey = `zone:${Math.floor(latitude * 1000)}:${Math.floor(longitude * 1000)}`
+      const cacheKey = 'zone:' + Math.floor(latitude * 1000) + ':' + Math.floor(longitude * 1000)
       const cachedZone = await redis.get(cacheKey)
+      if (cachedZone) return JSON.parse(cachedZone)
 
-      if (cachedZone) {
-        return JSON.parse(cachedZone)
-      }
-
-      // Find zone containing the point (simple bounding box for now, should use PostGIS in production)
+      const point = Sequelize.fn(
+        'ST_SetSRID',
+        Sequelize.fn('ST_MakePoint', Number(longitude), Number(latitude)),
+        4326
+      )
       const zone = await PricingZone.findOne({
         where: {
-          isActive: true,
-          // Simple bounding box approximation - in production should use ST_Contains with PostGIS
-          latitude: { [Op.between]: [latitude - 0.01, latitude + 0.01] },
-          longitude: { [Op.between]: [longitude - 0.01, longitude + 0.01] }
-        }
+          [Op.and]: [
+            { status: 'ACTIVE' },
+            Sequelize.where(
+              Sequelize.fn('ST_Contains', Sequelize.col('boundaries'), point),
+              true
+            )
+          ]
+        },
+        order: [['priority', 'DESC'], ['createdAt', 'ASC']]
       })
 
       if (zone) {
         await redis.setex(cacheKey, 3600, JSON.stringify(zone.get({ plain: true })))
       }
-
       return zone
     } catch (error) {
       logger.warn('Erreur lors de la recherche de zone de tarification', { error, latitude, longitude })
@@ -185,35 +212,36 @@ class PricingService {
   }
 
   getVehiclePricing (pricingZone, vehicleType) {
-    if (!pricingZone || !pricingZone.tarifs) return null
-    
-    // Assuming tarifs is a JSON object with vehicle type keys
-    return pricingZone.tarifs[vehicleType] || null
+    if (!pricingZone) return null
+
+    const applicableTypes = pricingZone.applicableVehicleTypes
+    if (Array.isArray(applicableTypes) &&
+        applicableTypes.length > 0 &&
+        !applicableTypes.includes(vehicleType)) {
+      return null
+    }
+
+    const pricing = {
+      base: Number(pricingZone.baseFare),
+      perKm: Number(pricingZone.perKmRate),
+      perMinute: Number(pricingZone.perMinuteRate),
+      minimum: Number(pricingZone.minimumFare) || 0,
+      baseDistance: 1
+    }
+    return [pricing.base, pricing.perKm, pricing.perMinute].every(Number.isFinite)
+      ? pricing
+      : null
   }
 
   async getWeatherMultiplier (latitude, longitude) {
     try {
-      const cacheKey = `weather:${Math.floor(latitude * 100)}:${Math.floor(longitude * 100)}`
+      const cacheKey = 'weather:' + Math.floor(latitude * 100) + ':' + Math.floor(longitude * 100)
       const cachedWeather = await redis.get(cacheKey)
+      if (!cachedWeather) return 1.0
 
-      if (cachedWeather) {
-        const weather = JSON.parse(cachedWeather)
-        return weather.multiplier || 1.0
-      }
-
-      const randomWeather = Math.random()
-      let multiplier = 1.0
-
-      if (randomWeather < 0.1) {
-        multiplier = 1.3
-      } else if (randomWeather < 0.15) {
-        multiplier = 1.2
-      } else if (randomWeather < 0.2) {
-        multiplier = 1.1
-      }
-
-      await redis.setex(cacheKey, 1800, JSON.stringify({ multiplier }))
-      return multiplier
+      const weather = JSON.parse(cachedWeather)
+      const multiplier = Number(weather.multiplier)
+      return Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : 1.0
     } catch (error) {
       return 1.0
     }
@@ -239,36 +267,25 @@ class PricingService {
 
   async getSurgeMultiplier (latitude, longitude, vehicleType) {
     try {
-      // In a real implementation, this would check real-time demand vs supply
-      // For now, return a base multiplier with some randomness for demo
-      const cacheKey = `surge:${Math.floor(latitude * 100)}:${Math.floor(longitude * 100)}:${vehicleType}`
+      const cacheKey = 'surge:v2:' + Math.floor(latitude * 1000) + ':' +
+        Math.floor(longitude * 1000) + ':' + vehicleType
       const cachedSurge = await redis.get(cacheKey)
-
       if (cachedSurge) {
-        return parseFloat(cachedSurge)
+        const parsedSurge = Number(cachedSurge)
+        if (Number.isFinite(parsedSurge) && parsedSurge >= 1) return parsedSurge
       }
 
-      // Base surge between 1.0 and 2.0 based on time of day and random factors
-      const hour = new Date().getHours()
-      let baseSurge = 1.0
-      
-      // Higher demand during commute hours
-      if ((hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19)) {
-        baseSurge = 1.3
-      }
-      // Evening/night demand
-      else if (hour >= 20 || hour <= 5) {
-        baseSurge = 1.2
-      }
+      const zone = await this.getPricingZone(latitude, longitude)
+      const applicableTypes = zone?.applicableVehicleTypes
+      const appliesToVehicle = !Array.isArray(applicableTypes) ||
+        applicableTypes.length === 0 ||
+        applicableTypes.includes(vehicleType)
+      const configuredMultiplier = appliesToVehicle ? Number(zone?.surgeMultiplier) : 1
+      const surgeMultiplier = Number.isFinite(configuredMultiplier)
+        ? Math.max(1, Math.min(5, configuredMultiplier))
+        : 1
 
-      // Add some randomness to simulate real-world fluctuations
-      const randomFactor = 1.0 + (Math.random() - 0.5) * 0.4 // ±0.2
-      let surgeMultiplier = baseSurge * randomFactor
-      
-      // Cap at reasonable limits
-      surgeMultiplier = Math.max(1.0, Math.min(2.5, surgeMultiplier))
-
-      await redis.setex(cacheKey, 300, surgeMultiplier.toString())
+      await redis.setex(cacheKey, 60, String(surgeMultiplier))
       return surgeMultiplier
     } catch (error) {
       return 1.0
@@ -307,9 +324,9 @@ class PricingService {
       return this.calculatePromoDiscount(totalPrice, promo)
     } catch (error) {
       logger.warn("Erreur lors de l'application du code promo", {
-  error,
-  promoCode
-});
+        error,
+        promoCode
+      })
       return { isValid: false, finalPrice: totalPrice }
     }
   }

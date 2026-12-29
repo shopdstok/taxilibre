@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }) => {
   // Check authentication on app start
   useEffect(() => {
     checkAuth();
-  }, []);
+  }, [checkAuth]);
 
   const storeAuthData = async (token, refreshToken, user) => {
     try {
@@ -44,7 +44,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const retrieveAuthData = async () => {
+  const retrieveAuthData = useCallback(async () => {
     try {
       // Retrieve sensitive data using SecureStore
       const storedToken = await SecureStore.getItemAsync('taxilibre_token');
@@ -55,9 +55,9 @@ export const AuthProvider = ({ children }) => {
       console.error('Failed to retrieve authentication data:', error);
       return { token: null, user: null };
     }
-  };
+  }, []);
 
-  const removeAuthData = async () => {
+  const removeAuthData = useCallback(async () => {
     try {
       // Remove sensitive data using SecureStore
       await SecureStore.deleteItemAsync('taxilibre_token');
@@ -66,9 +66,32 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error('Failed to remove authentication data:', error);
     }
-  };
+  }, []);
 
-  const checkAuth = async () => {
+  const logout = useCallback(async () => {
+    try {
+      // Call logout endpoint if token exists
+      if (token) {
+        const storedRefreshToken = await SecureStore.getItemAsync('taxilibre_refresh_token');
+        await axios.post(`${API_BASE_URL}/v1/auth/logout`, { refreshToken: storedRefreshToken });
+      }
+    } catch (error) {
+      console.error('Logout request failed:', error);
+    } finally {
+      // Clear state
+      setUser(null);
+      setToken(null);
+      setIsAuthenticated(false);
+
+      // Clear secure storage
+      await removeAuthData();
+
+      // Clear axios headers
+      delete axios.defaults.headers.common['Authorization'];
+    }
+  }, [token, removeAuthData]);
+
+  const checkAuth = useCallback(async () => {
     try {
       setLoading(true);
       const { token: storedToken, user: storedUser } = await retrieveAuthData();
@@ -88,16 +111,16 @@ export const AuthProvider = ({ children }) => {
           } else {
             await logout();
           }
-        } catch (error) {
+        } catch {
           await logout();
         }
       }
-    } catch (error) {
+    } catch {
       await logout();
     } finally {
       setLoading(false);
     }
-  };
+  }, [logout, retrieveAuthData]);
 
   const login = async (email, password) => {
     try {
@@ -170,29 +193,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = async () => {
-    try {
-      // Call logout endpoint if token exists
-      if (token) {
-        const storedRefreshToken = await SecureStore.getItemAsync('taxilibre_refresh_token');
-        await axios.post(`${API_BASE_URL}/v1/auth/logout`, { refreshToken: storedRefreshToken });
-      }
-    } catch (error) {
-      console.error('Logout request failed:', error);
-    } finally {
-      // Clear state
-      setUser(null);
-      setToken(null);
-      setIsAuthenticated(false);
-      
-      // Clear secure storage
-      await removeAuthData();
-      
-      // Clear axios headers
-      delete axios.defaults.headers.common['Authorization'];
-    }
-  };
-
   const updateProfile = async (profileData) => {
     try {
       const response = await axios.put(`${API_BASE_URL}/v1/users/profile`, profileData);
@@ -236,7 +236,7 @@ export const AuthProvider = ({ children }) => {
         await logout();
         return { success: false };
       }
-    } catch (error) {
+    } catch {
       await logout();
       return { success: false };
     }

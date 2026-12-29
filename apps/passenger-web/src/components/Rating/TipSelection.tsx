@@ -41,7 +41,7 @@ const TipSelection: React.FC<TipSelectionProps> = ({
           >
             {tip === 0 ? 'Aucun' : `${tip}€`}
           </label>
-          </label>))}
+        </div>))}
       </fieldset>
     </div>
   );

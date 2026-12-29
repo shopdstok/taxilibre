@@ -1,6 +1,5 @@
-const { User, Driver, Wallet, WalletTransaction, PromoCode, LoyaltyPoints } = require('../models')
-const { successResponse, errorResponse, AppError } = require('../middleware/errorMiddleware')
-const { pricingService } = require('../services')
+const { Wallet, WalletTransaction, LoyaltyPoints } = require('../models')
+const { successResponse, AppError } = require('../middleware/errorMiddleware')
 const { Op } = require('sequelize')
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY)
 

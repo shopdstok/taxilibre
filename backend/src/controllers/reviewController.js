@@ -1,6 +1,6 @@
-const { Rating, Ride, User, Driver } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
-const { Op } = require('sequelize')
+const { Rating, Ride, User } = require('../models')
+const { sendSuccess } = require('../utils/response')
+const { Sequelize } = require('sequelize')
 const AppError = require('../middleware/errorMiddleware').AppError
 
 /**
@@ -311,7 +311,6 @@ const handleComplaint = async (req, res, next) => {
   try {
     const { ratingId } = req.params
     const { action } = req.body // 'resolve' or 'reject'
-    const userId = req.userId
     const userRole = req.userRole
 
     // Only admin can handle complaints

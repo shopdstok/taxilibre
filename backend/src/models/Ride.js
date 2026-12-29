@@ -1,8 +1,8 @@
 // Enhanced Ride Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Ride = sequelize.define('Ride', {
   id: {
@@ -36,11 +36,11 @@ const Ride = sequelize.define('Ride', {
   // Status
   status: {
     type: DataTypes.ENUM(
-      'PENDING',           // Recherche chauffeur
-      'DRIVER_ASSIGNED',   // Chauffeur trouvé
-      'DRIVER_ARRIVED',    // Chauffeur sur place
-      'IN_PROGRESS',       // Course en cours
-      'COMPLETED',         // Terminée
+      'PENDING', // Recherche chauffeur
+      'DRIVER_ASSIGNED', // Chauffeur trouvé
+      'DRIVER_ARRIVED', // Chauffeur sur place
+      'IN_PROGRESS', // Course en cours
+      'COMPLETED', // Terminée
       'CANCELLED_BY_PASSENGER',
       'CANCELLED_BY_DRIVER',
       'CANCELLED_BY_SYSTEM',
@@ -303,99 +303,99 @@ const Ride = sequelize.define('Ride', {
     { fields: ['requestedAt'] },
     { fields: ['promoCode'] }
   ]
-});
+})
 
 // Instance methods
 Ride.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 Ride.prototype.isActive = function () {
-  return ['PENDING', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVED', 'IN_PROGRESS'].includes(this.status);
-};
+  return ['PENDING', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVED', 'IN_PROGRESS'].includes(this.status)
+}
 
 Ride.prototype.isCompleted = function () {
-  return this.status === 'COMPLETED';
-};
+  return this.status === 'COMPLETED'
+}
 
 Ride.prototype.isCancelled = function () {
-  return ['CANCELLED_BY_PASSENGER', 'CANCELLED_BY_DRIVER'].includes(this.status);
-};
+  return ['CANCELLED_BY_PASSENGER', 'CANCELLED_BY_DRIVER'].includes(this.status)
+}
 
 // Calculate fare components based on specification
 Ride.prototype.calculateFare = function (pricingDetails) {
   // This would typically be called before creating the ride
   // to set the fare components
   if (pricingDetails) {
-    this.baseFare = pricingDetails.baseFare || 0;
-    this.distanceFare = pricingDetails.distanceFare || 0;
-    this.timeFare = pricingDetails.timeFare || 0;
-    this.waitingFee = pricingDetails.waitingFee || 0;
-    this.surgeMultiplier = pricingDetails.surgeMultiplier || 1.0;
-    
+    this.baseFare = pricingDetails.baseFare || 0
+    this.distanceFare = pricingDetails.distanceFare || 0
+    this.timeFare = pricingDetails.timeFare || 0
+    this.waitingFee = pricingDetails.waitingFee || 0
+    this.surgeMultiplier = pricingDetails.surgeMultiplier || 1.0
+
     // Calculate subtotal
-    this.subtotal = parseFloat(this.baseFare) + 
-                   parseFloat(this.distanceFare) + 
-                   parseFloat(this.timeFare) + 
-                   parseFloat(this.waitingFee);
-    
+    this.subtotal = parseFloat(this.baseFare) +
+                   parseFloat(this.distanceFare) +
+                   parseFloat(this.timeFare) +
+                   parseFloat(this.waitingFee)
+
     // Apply surge multiplier
-    this.subtotal = this.subtotal * parseFloat(this.surgeMultiplier);
-    
+    this.subtotal = this.subtotal * parseFloat(this.surgeMultiplier)
+
     // Calculate service fee (platform commission)
-    this.serviceFee = this.subtotal * 0.20; // 20% as per spec
-    this.platformFee = this.serviceFee;
-    
+    this.serviceFee = this.subtotal * 0.20 // 20% as per spec
+    this.platformFee = this.serviceFee
+
     // Calculate total before tip
-    const totalBeforeTip = this.subtotal;
-    
+    const totalBeforeTip = this.subtotal
+
     // Total fare
-    this.totalFare = totalBeforeTip + parseFloat(this.tip || 0);
-    
+    this.totalFare = totalBeforeTip + parseFloat(this.tip || 0)
+
     // Driver earnings (total - platform fee)
-    this.driverEarnings = this.subtotal - this.serviceFee;
+    this.driverEarnings = this.subtotal - this.serviceFee
   }
-};
+}
 
 // Update ride status with appropriate timestamps
 Ride.prototype.updateStatus = async function (newStatus, options = {}) {
-  const now = new Date();
-  
+  const now = new Date()
+
   const updateData = {
     status: newStatus,
     updatedAt: now
-  };
-  
+  }
+
   // Set specific timestamps based on status
   switch (newStatus) {
     case 'DRIVER_ASSIGNED':
-      updateData.driverAssignedAt = now;
-      break;
+      updateData.driverAssignedAt = now
+      break
     case 'DRIVER_ARRIVED':
-      updateData.driverArrivedAt = now;
-      break;
+      updateData.driverArrivedAt = now
+      break
     case 'IN_PROGRESS':
-      updateData.startedAt = now;
-      break;
+      updateData.startedAt = now
+      break
     case 'COMPLETED':
-      updateData.completedAt = now;
-      break;
+      updateData.completedAt = now
+      break
     case 'CANCELLED_BY_PASSENGER':
     case 'CANCELLED_BY_DRIVER':
     case 'CANCELLED_BY_SYSTEM':
     case 'CANCELLED_BY_ADMIN':
-      updateData.cancelledAt = now;
-      if (options.reason) updateData.cancellationReason = options.reason;
-      if (options.cancelledBy) updateData.cancelledBy = options.cancelledBy;
-      break;
+      updateData.cancelledAt = now
+      if (options.reason) updateData.cancellationReason = options.reason
+      if (options.cancelledBy) updateData.cancelledBy = options.cancelledBy
+      break
   }
-  
+
   // Apply any additional options
-  Object.assign(updateData, options);
-  
-  return await this.update(updateData);
-};
+  Object.assign(updateData, options)
+
+  return await this.update(updateData)
+}
 
 // Associations are defined in models/index.js
 // - belongsTo User (passengerId) as passenger
@@ -407,4 +407,4 @@ Ride.prototype.updateStatus = async function (newStatus, options = {}) {
 // - belongsTo PricingZone (pickupZoneId)
 // - belongsTo PricingZone (dropoffZoneId)
 
-module.exports = Ride;
+module.exports = Ride

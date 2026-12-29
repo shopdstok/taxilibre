@@ -1,9 +1,10 @@
-const { Ride, User, Driver, Vehicle, Payment, Rating, Promotion, PricingZone, RideStatus, UserRole, DriverStatus, VehicleType, PaymentStatus, PaymentMethod } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
+const { Ride, User, Driver, Vehicle, Payment, Rating, Promotion, RideStatus, UserRole, DriverStatus, VehicleType, PaymentStatus, PaymentMethod } = require('../models')
+const { sendSuccess } = require('../utils/response')
 const AppError = require('../middleware/errorMiddleware').AppError
 const pricingService = require('../services/pricingService')
 const matchingService = require('../services/matchingService')
-const { Sequelize, Op } = require('sequelize')
+const { Op } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 /**
  * Request a ride
@@ -19,15 +20,19 @@ const requestRide = async (req, res, next) => {
       dropoffAddress,
       vehicleType = VehicleType.ECONOMY,
       paymentMethod = PaymentMethod.CARD,
-      notes,
       promoCode
     } = req.body
 
     const passengerId = req.userId
 
     // Validate input
-    if (!pickupLatitude || !pickupLongitude || !dropoffLatitude || !dropoffLongitude) {
-      throw new AppError('Pickup and dropoff coordinates are required', 400, 'MISSING_COORDINATES')
+    const coordinates = [pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude]
+    if (!coordinates.every(value => Number.isFinite(Number(value))) ||
+        Number(pickupLatitude) < -90 || Number(pickupLatitude) > 90 ||
+        Number(dropoffLatitude) < -90 || Number(dropoffLatitude) > 90 ||
+        Number(pickupLongitude) < -180 || Number(pickupLongitude) > 180 ||
+        Number(dropoffLongitude) < -180 || Number(dropoffLongitude) > 180) {
+      throw new AppError('Pickup and dropoff coordinates are required and must be valid', 400, 'INVALID_COORDINATES')
     }
 
     // Validate vehicleType
@@ -55,38 +60,26 @@ const requestRide = async (req, res, next) => {
       pickupLatitude,
       pickupLongitude,
       rideTime: new Date(),
-      promoCode
+      promoCode,
+      passengerId
     })
 
-    // Request ride through matching service with full ride options
-    const rideId = await matchingService.handleCreateRide(
-      { lat: pickupLatitude, lng: pickupLongitude },
-      { lat: dropoffLatitude, lng: dropoffLongitude },
+    const rideId = await matchingService.requestRide({
+      pickup: { lat: pickupLatitude, lng: pickupLongitude },
+      destination: { lat: dropoffLatitude, lng: dropoffLongitude },
       passengerId,
-      {
-        pickupAddress: pickupAddress || `${pickupLatitude}, ${pickupLongitude}`,
-        dropoffAddress: dropoffAddress || `${dropoffLatitude}, ${dropoffLongitude}`,
-        estimatedDistance: distanceKm,
-        estimatedDuration: durationMinutes,
-        baseFare: pricing.baseFare,
-        distanceFare: pricing.distanceFare,
-        timeFare: pricing.timeFare,
-        surgeMultiplier: pricing.surgeMultiplier,
-        subtotal: pricing.subtotal,
-        serviceFee: pricing.serviceFee,
-        tip: pricing.tip || 0,
-        totalFare: pricing.totalFare,
-        driverEarnings: pricing.driverEarnings,
-        paymentMethod: paymentMethod,
-        vehicleType,
-        notes
-      }
-    )
+      vehicleType,
+      pickupAddress: pickupAddress || String(pickupLatitude) + ', ' + String(pickupLongitude),
+      dropoffAddress: dropoffAddress || String(dropoffLatitude) + ', ' + String(dropoffLongitude),
+      distanceKm,
+      durationMinutes,
+      pricing
+    })
 
     // Fetch the created ride to return in response
     const ride = await Ride.findByPk(rideId, {
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] }
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] }
       ]
     })
 
@@ -116,18 +109,21 @@ const acceptRide = async (req, res, next) => {
     }
 
     // Accept ride through matching service (handles validation, database update, and notifications)
-    await matchingService.handleAcceptRide({ rideId, driverId })
+    const acceptance = await matchingService.handleAcceptRide({ rideId, driverId })
+    if (!acceptance.success) {
+      throw new AppError(acceptance.message || 'Ride is no longer available', 409, 'RIDE_ASSIGNMENT_CONFLICT')
+    }
 
     // Fetch the updated ride and driver info to return in response
     const ride = await Ride.findByPk(rideId, {
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         }
@@ -159,31 +155,18 @@ const driverArrived = async (req, res, next) => {
       throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
-    const ride = await Ride.findByPk(rideId)
-    if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
-    }
-
-    if (ride.driverId !== driverId) {
-      throw new AppError('You are not assigned to this ride', 403, 'NOT_ASSIGNED')
-    }
-
-    if (ride.status !== RideStatus.DRIVER_ASSIGNED) {
-      throw new AppError('Ride cannot be marked as arrived', 400, 'RIDE_CANNOT_ARRIVE')
-    }
-
-    // Update ride
-    await ride.update({
+    const [updated] = await Ride.update({
       status: RideStatus.DRIVER_ARRIVED,
       driverArrivedAt: new Date()
-    })
+    }, { where: { id: rideId, driverId, status: RideStatus.DRIVER_ASSIGNED } })
+    if (!updated) throw new AppError('Ride cannot be marked as arrived', 409, 'RIDE_STATE_CONFLICT')
 
     // Notify passenger
     const socketService = require('../services/socketService')
     socketService.sendRideStatusUpdate(rideId, 'driver_arrived')
 
     // Refresh ride object
-    await ride.reload()
+    const ride = await Ride.findByPk(rideId)
 
     sendSuccess(res, {
       ride: ride.toJSON()
@@ -205,23 +188,14 @@ const startRide = async (req, res, next) => {
       throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
-    const ride = await Ride.findByPk(rideId)
-    if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
-    }
-
-    if (ride.driverId !== driverId) {
-      throw new AppError('You are not assigned to this ride', 403, 'NOT_ASSIGNED')
-    }
-
-    if (ride.status !== RideStatus.DRIVER_ARRIVED) {
-      throw new AppError('Ride cannot be started', 400, 'RIDE_CANNOT_START')
-    }
-
-    // Update ride
-    await ride.update({
+    const [updated] = await Ride.update({
       status: RideStatus.IN_PROGRESS,
       startedAt: new Date()
+    }, { where: { id: rideId, driverId, status: RideStatus.DRIVER_ARRIVED } })
+    if (!updated) throw new AppError('Ride cannot be started', 409, 'RIDE_STATE_CONFLICT')
+
+    await Driver.update({ status: DriverStatus.ON_RIDE }, {
+      where: { id: driverId, status: DriverStatus.BUSY }
     })
 
     // Notify passenger
@@ -229,7 +203,7 @@ const startRide = async (req, res, next) => {
     socketService.sendRideStatusUpdate(rideId, 'started')
 
     // Refresh ride object
-    await ride.reload()
+    const ride = await Ride.findByPk(rideId)
 
     sendSuccess(res, {
       ride: ride.toJSON()
@@ -245,73 +219,49 @@ const startRide = async (req, res, next) => {
 const completeRide = async (req, res, next) => {
   try {
     const rideId = req.params.id || req.body.rideId
-    const { actualDistance, actualDuration, tipAmount } = req.body
     const driverId = req.driverId
 
     if (!rideId) {
       throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
-    const ride = await Ride.findByPk(rideId)
-    if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
-    }
+    const ride = await sequelize.transaction(async (transaction) => {
+      const currentRide = await Ride.findByPk(rideId, { transaction, lock: transaction.LOCK.UPDATE })
+      if (!currentRide) throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
+      if (currentRide.driverId !== driverId) throw new AppError('You are not assigned to this ride', 403, 'NOT_ASSIGNED')
+      if (currentRide.status !== RideStatus.IN_PROGRESS) throw new AppError('Ride cannot be completed', 409, 'RIDE_STATE_CONFLICT')
 
-    if (ride.driverId !== driverId) {
-      throw new AppError('You are not assigned to this ride', 403, 'NOT_ASSIGNED')
-    }
+      const totalFare = Number(currentRide.totalFare)
+      const serviceFee = Number(currentRide.serviceFee)
+      const driverEarnings = Number(currentRide.driverEarnings)
+      if (![totalFare, serviceFee, driverEarnings].every(Number.isFinite) || totalFare <= 0 || serviceFee < 0 || driverEarnings < 0) {
+        throw new AppError('Stored fare is invalid', 409, 'INVALID_RIDE_FARE')
+      }
 
-    if (ride.status !== RideStatus.IN_PROGRESS) {
-      throw new AppError('Ride cannot be completed', 400, 'RIDE_CANNOT_COMPLETE')
-    }
+      const [updated] = await Ride.update({
+        status: RideStatus.COMPLETED,
+        completedAt: new Date()
+      }, { where: { id: rideId, driverId, status: RideStatus.IN_PROGRESS }, transaction })
+      if (!updated) throw new AppError('Ride state changed before completion', 409, 'RIDE_STATE_CONFLICT')
 
-    // Calculate final price components
-    const baseFare = ride.baseFare
-    const distanceFare = ride.distanceFare
-    const timeFare = ride.timeFare
-    const surgeMultiplier = ride.surgeMultiplier
-    const subtotal = (baseFare + distanceFare + timeFare) * surgeMultiplier
-    const serviceFee = subtotal * 0.2 // 20% service fee
-    const tip = tipAmount || 0
-    const totalFare = subtotal + serviceFee + tip
-    const driverEarnings = subtotal + tip // Driver gets base fare + tip, minus service fee goes to platform
+      const [driverUpdated] = await Driver.update({ status: DriverStatus.AVAILABLE }, {
+        where: { id: driverId, status: { [Op.in]: [DriverStatus.ON_RIDE, DriverStatus.BUSY] } },
+        transaction
+      })
+      if (!driverUpdated) throw new AppError('Driver state is inconsistent with ride completion', 409, 'DRIVER_STATE_CONFLICT')
 
-    // Update ride
-    await ride.update({
-      status: RideStatus.COMPLETED,
-      actualDistance: actualDistance || ride.estimatedDistance,
-      actualDuration: actualDuration || ride.estimatedDuration,
-      tip: tipAmount,
-      baseFare,
-      distanceFare,
-      timeFare,
-      surgeMultiplier,
-      subtotal,
-      serviceFee,
-      totalFare,
-      driverEarnings,
-      completedAt: new Date()
-    })
+      await Driver.increment({ totalRides: 1 }, { where: { id: driverId }, transaction })
+      await Payment.create({
+        rideId,
+        amount: Math.round(totalFare * 100) / 100,
+        currency: 'EUR',
+        method: currentRide.paymentMethod || PaymentMethod.CARD,
+        status: PaymentStatus.PENDING,
+        platformFee: Math.round(serviceFee * 100) / 100,
+        driverEarnings: Math.round(driverEarnings * 100) / 100
+      }, { transaction })
 
-    // Update driver status and stats
-    await Driver.update(
-      {
-        status: DriverStatus.AVAILABLE,
-        totalRides: Sequelize.literal('totalRides + 1'),
-        ratingCount: Sequelize.literal('ratingCount + 1'), // Will be updated when rating is given
-        // Earnings will be updated when payment is processed
-      },
-      { where: { id: driverId } }
-    )
-
-    // Create payment record (pending until payment is processed)
-    await Payment.create({
-      rideId,
-      amount: totalFare,
-      paymentMethod: ride.paymentMethod,
-      status: PaymentStatus.PENDING,
-      platformFee: ride.serviceFee,
-      driverEarnings: ride.driverEarnings
+      return Ride.findByPk(rideId, { transaction })
     })
 
     // Notify passenger via socket
@@ -341,7 +291,6 @@ const cancelRide = async (req, res, next) => {
   try {
     const rideId = req.params.id || req.body.rideId
     const { reason } = req.body
-    const userId = req.userId
     const userRole = req.userRole
 
     const ride = await Ride.findByPk(rideId)
@@ -349,55 +298,22 @@ const cancelRide = async (req, res, next) => {
       throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
     }
 
-    // Check if user can cancel this ride
-    if (ride.passengerId !== userId && ride.driverId !== userId && userRole !== UserRole.ADMIN) {
-      throw new AppError('You cannot cancel this ride', 403, 'CANNOT_CANCEL')
-    }
+    const cancelledBy = userRole === UserRole.ADMIN
+      ? 'ADMIN'
+      : userRole === UserRole.DRIVER && ride.driverId === req.driverId
+        ? 'DRIVER'
+        : userRole === UserRole.PASSENGER && ride.passengerId === req.userId
+          ? 'PASSENGER'
+          : null
+    if (!cancelledBy) throw new AppError('You cannot cancel this ride', 403, 'CANNOT_CANCEL')
 
-    // Check if ride can be cancelled based on status
-    const cancellableStatuses = [
-      RideStatus.PENDING,
-      RideStatus.DRIVER_ASSIGNED,
-      RideStatus.DRIVER_ARRIVED,
-      RideStatus.IN_PROGRESS
-    ]
-    if (!cancellableStatuses.includes(ride.status)) {
-      throw new AppError('Ride cannot be cancelled at this stage', 400, 'RIDE_CANNOT_CANCEL')
-    }
-
-    // Determine who cancelled
-    let cancelledBy
-    if (ride.passengerId === userId) {
-      cancelledBy = 'passenger'
-    } else if (ride.driverId === userId) {
-      cancelledBy = 'driver'
-    } else if (userRole === UserRole.ADMIN) {
-      cancelledBy = 'admin'
-    }
-
-    // Update ride
-    await ride.update({
-      status: cancelledBy === 'passenger' ? RideStatus.CANCELLED_BY_PASSENGER : 
-              cancelledBy === 'driver' ? RideStatus.CANCELLED_BY_DRIVER : 
-              RideStatus.CANCELLED_BY_PASSENGER, // Admin cancellation treated as passenger cancellation for now
-      cancellationReason: reason,
-      cancelledBy,
-      cancelledAt: new Date()
-    })
-
-    // Update driver status if driver was assigned and not already offline
-    if (ride.driverId && ride.status !== RideStatus.OFFLINE) {
-      await Driver.update(
-        { status: DriverStatus.AVAILABLE },
-        { where: { id: ride.driverId } }
-      )
-    }
+    await matchingService.cancelRide(rideId, cancelledBy, typeof reason === 'string' ? reason.slice(0, 255) : '', req.userId)
 
     // Notify other party via socket
     const socketService = require('../services/socketService')
     socketService.sendRideStatusUpdate(rideId, 'cancelled', {
       reason,
-      cancelledBy
+      cancelledBy: cancelledBy.toLowerCase()
     })
     socketService.removeActiveRide(rideId)
 
@@ -418,18 +334,17 @@ const cancelRide = async (req, res, next) => {
 const getRide = async (req, res, next) => {
   try {
     const rideId = req.params.id
-    const userId = req.userId
     const userRole = req.userRole
 
     const ride = await Ride.findByPk(rideId, {
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         },
@@ -444,7 +359,7 @@ const getRide = async (req, res, next) => {
     }
 
     // Check if user has access to this ride
-    if (ride.passengerId !== userId && ride.driverId !== userId && userRole !== UserRole.ADMIN) {
+    if (ride.passengerId !== req.userId && ride.driverId !== req.driverId && userRole !== UserRole.ADMIN) {
       throw new AppError('Access denied', 403, 'ACCESS_DENIED')
     }
 
@@ -472,13 +387,13 @@ const getUserRides = async (req, res, next) => {
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         }
@@ -505,12 +420,73 @@ const getUserRides = async (req, res, next) => {
 /**
  * Get driver rides
  */
+const getDriverRideRequests = async (req, res, next) => {
+  try {
+    const driver = await Driver.findByPk(req.driverId)
+    if (!driver || driver.status !== DriverStatus.AVAILABLE ||
+        driver.currentLat == null || driver.currentLng == null) {
+      return sendSuccess(res, { requests: [], count: 0 }, 'No open ride requests')
+    }
+
+    const vehicle = await Vehicle.findOne({ where: { driverId: driver.id } })
+    if (!vehicle) {
+      return sendSuccess(res, { requests: [], count: 0 }, 'No vehicle is registered for this driver')
+    }
+
+    const rides = await Ride.findAll({
+      where: {
+        driverId: null,
+        status: RideStatus.PENDING,
+        vehicleType: vehicle.type
+      },
+      order: [['requestedAt', 'ASC']],
+      limit: 100
+    })
+    const requests = rides
+      .map(ride => ({
+        ...ride.toJSON(),
+        distanceToPickupKm: calculateDistance(
+          Number(driver.currentLat),
+          Number(driver.currentLng),
+          Number(ride.pickupLat),
+          Number(ride.pickupLng)
+        )
+      }))
+      .filter(ride => Number.isFinite(ride.distanceToPickupKm) && ride.distanceToPickupKm <= 5)
+      .sort((left, right) => left.distanceToPickupKm - right.distanceToPickupKm)
+
+    return sendSuccess(res, { requests, count: requests.length }, 'Open ride requests retrieved')
+  } catch (error) {
+    next(error)
+  }
+}
+
+const getDriverActiveRide = async (req, res, next) => {
+  try {
+    const ride = await Ride.findOne({
+      where: {
+        driverId: req.driverId,
+        status: {
+          [Op.in]: [RideStatus.DRIVER_ASSIGNED, RideStatus.DRIVER_ARRIVED, RideStatus.IN_PROGRESS]
+        }
+      },
+      include: [
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] }
+      ],
+      order: [['requestedAt', 'DESC']]
+    })
+
+    return sendSuccess(res, { ride: ride ? ride.toJSON() : null }, 'Active ride retrieved')
+  } catch (error) {
+    next(error)
+  }
+}
+
 const getDriverRides = async (req, res, next) => {
   try {
-    const userId = req.userId
     const { status, page = 1, limit = 10 } = req.query
 
-    const whereClause = { driverId: userId }
+    const whereClause = { driverId: req.driverId }
     if (status) {
       whereClause.status = status
     }
@@ -518,13 +494,13 @@ const getDriverRides = async (req, res, next) => {
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         }
@@ -762,94 +738,122 @@ const applyPromotion = async (req, res, next) => {
  */
 const updateRideStatus = async (req, res, next) => {
   try {
-    const rideId = req.params.id;
-    const { status } = req.body;
-    const userId = req.userId;
-    const userRole = req.userRole;
+    const rideId = req.params.id
+    const { status } = req.body
+    const userRole = req.userRole
 
     if (!rideId) {
-      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
     if (!status) {
-      throw new AppError('Status is required', 400, 'MISSING_STATUS');
+      throw new AppError('Status is required', 400, 'MISSING_STATUS')
     }
 
-    const ride = await Ride.findByPk(rideId);
-    if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
-    }
-
-    // Check if user has permission to update this ride
-    if (ride.passengerId !== userId && ride.driverId !== userId && userRole !== UserRole.ADMIN) {
-      throw new AppError('Unauthorized to update this ride', 403, 'UNAUTHORIZED');
-    }
-
-    // Validate status transition (optional: you can add more complex validation here)
-    // For now, we allow any status that is a valid RideStatus
     if (!Object.values(RideStatus).includes(status)) {
-      throw new AppError('Invalid status', 400, 'INVALID_STATUS');
+      throw new AppError('Invalid status', 400, 'INVALID_STATUS')
     }
 
-    // Update the ride
-    await ride.update({ status });
-
-    // If status is completed, set completedAt
-    if (status === RideStatus.COMPLETED) {
-      await ride.update({ completedAt: new Date() });
+    const passengerCancellation = RideStatus.CANCELLED_BY_PASSENGER
+    const driverCancellation = RideStatus.CANCELLED_BY_DRIVER
+    const adminCancellation = RideStatus.CANCELLED_BY_ADMIN
+    const transitions = {
+      [UserRole.PASSENGER]: {
+        [RideStatus.PENDING]: [passengerCancellation],
+        [RideStatus.DRIVER_ASSIGNED]: [passengerCancellation],
+        [RideStatus.DRIVER_ARRIVED]: [passengerCancellation]
+      },
+      [UserRole.DRIVER]: {
+        [RideStatus.DRIVER_ASSIGNED]: [RideStatus.DRIVER_ARRIVED, driverCancellation],
+        [RideStatus.DRIVER_ARRIVED]: [RideStatus.IN_PROGRESS, driverCancellation],
+        [RideStatus.IN_PROGRESS]: [RideStatus.COMPLETED]
+      },
+      [UserRole.ADMIN]: {
+        [RideStatus.PENDING]: [adminCancellation],
+        [RideStatus.DRIVER_ASSIGNED]: [adminCancellation],
+        [RideStatus.DRIVER_ARRIVED]: [adminCancellation],
+        [RideStatus.IN_PROGRESS]: [adminCancellation]
+      }
     }
-    // If status is cancelled, set cancelledAt and cancelledBy (if not already set)
-    if (status === RideStatus.CANCELLED_BY_PASSENGER ||
-        status === RideStatus.CANCELLED_BY_DRIVER ||
-        status === RideStatus.CANCELLED_BY_ADMIN) {
-      await ride.update({
-        cancelledAt: new Date(),
-        cancelledBy: status === RideStatus.CANCELLED_BY_PASSENGER ? 'passenger' :
-                     status === RideStatus.CANCELLED_BY_DRIVER ? 'driver' : 'admin'
-      });
-    }
 
-    // Refresh the ride object
-    await ride.reload();
+    const ride = await sequelize.transaction(async (transaction) => {
+      const currentRide = await Ride.findByPk(rideId, { transaction, lock: transaction.LOCK.UPDATE })
+      if (!currentRide) throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
+      const ownsRide = (userRole === UserRole.PASSENGER && currentRide.passengerId === req.userId) ||
+        (userRole === UserRole.DRIVER && currentRide.driverId === req.driverId) || userRole === UserRole.ADMIN
+      if (!ownsRide) throw new AppError('Unauthorized to update this ride', 403, 'UNAUTHORIZED')
+
+      if (!(transitions[userRole]?.[currentRide.status] || []).includes(status)) {
+        throw new AppError('Ride status transition is not allowed', 409, 'INVALID_RIDE_TRANSITION')
+      }
+
+      const now = new Date()
+      const values = { status }
+      if (status === RideStatus.DRIVER_ARRIVED) values.driverArrivedAt = now
+      if (status === RideStatus.IN_PROGRESS) values.startedAt = now
+      if (status === RideStatus.COMPLETED) values.completedAt = now
+      if ([passengerCancellation, driverCancellation, adminCancellation].includes(status)) {
+        values.cancelledAt = now
+        values.cancelledBy = status === passengerCancellation ? 'PASSENGER' : status === driverCancellation ? 'DRIVER' : 'ADMIN'
+        values.cancellationReason = typeof req.body.reason === 'string' ? req.body.reason.slice(0, 255) : null
+      }
+
+      const [updated] = await Ride.update(values, {
+        where: { id: rideId, status: currentRide.status },
+        transaction
+      })
+      if (updated !== 1) throw new AppError('Ride state changed before update', 409, 'RIDE_STATE_CONFLICT')
+
+      if (currentRide.driverId && [RideStatus.COMPLETED, passengerCancellation, driverCancellation, adminCancellation].includes(status)) {
+        await Driver.update({ status: DriverStatus.AVAILABLE }, {
+          where: { id: currentRide.driverId, status: { [Op.in]: [DriverStatus.BUSY, DriverStatus.ON_RIDE] } },
+          transaction
+        })
+      }
+
+      return Ride.findByPk(rideId, { transaction })
+    })
+
+    require('../services/socketService').sendRideStatusUpdate(rideId, status, { rideId, status })
 
     sendSuccess(res, {
       ride: ride.toJSON()
-    }, 'Ride status updated successfully');
+    }, 'Ride status updated successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Report an issue on a ride
  */
 const reportIssue = async (req, res, next) => {
   try {
-    const rideId = req.params.rideId;
-    const { description } = req.body;
-    const userId = req.userId;
+    const rideId = req.params.rideId
+    const { description } = req.body
+    const userId = req.userId
 
     if (!rideId) {
-      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
     if (!description || description.trim() === '') {
-      throw new AppError('Issue description is required', 400, 'MISSING_DESCRIPTION');
+      throw new AppError('Issue description is required', 400, 'MISSING_DESCRIPTION')
     }
 
-    const ride = await Ride.findByPk(rideId);
+    const ride = await Ride.findByPk(rideId)
     if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
+      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
     }
 
     // Only the passenger can report an issue on their ride
     if (ride.passengerId !== userId) {
-      throw new AppError('Unauthorized to report issue on this ride', 403, 'UNAUTHORIZED');
+      throw new AppError('Unauthorized to report issue on this ride', 403, 'UNAUTHORIZED')
     }
 
     // Optionally, we can only allow reporting on completed rides
     if (ride.status !== RideStatus.COMPLETED) {
-      throw new AppError('Issues can only be reported on completed rides', 400, 'RIDE_NOT_COMPLETED');
+      throw new AppError('Issues can only be reported on completed rides', 400, 'RIDE_NOT_COMPLETED')
     }
 
     // For now, we just log the issue or store it in a separate table.
@@ -858,11 +862,11 @@ const reportIssue = async (req, res, next) => {
 
     // Example: await Issue.create({ rideId, description, reportedBy: userId });
 
-    sendSuccess(res, { rideId: ride.id, description }, 'Issue reported successfully');
+    sendSuccess(res, { rideId: ride.id, description }, 'Issue reported successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Schedule a ride for a future time
@@ -882,29 +886,29 @@ const scheduleRide = async (req, res, next) => {
       notes,
       promoCode,
       scheduledAt
-    } = req.body;
+    } = req.body
 
-    const passengerId = req.userId;
+    const passengerId = req.userId
 
     // Validate input
     if (!pickupLatitude || !pickupLongitude || !dropoffLatitude || !dropoffLongitude) {
-      throw new AppError('Pickup and dropoff coordinates are required', 400, 'MISSING_COORDINATES');
+      throw new AppError('Pickup and dropoff coordinates are required', 400, 'MISSING_COORDINATES')
     }
 
     // Validate vehicleType
     if (!Object.values(VehicleType).includes(vehicleType)) {
-      throw new AppError('Invalid vehicle type', 400, 'INVALID_VEHICLE_TYPE');
+      throw new AppError('Invalid vehicle type', 400, 'INVALID_VEHICLE_TYPE')
     }
 
     // Validate paymentMethod
     if (!Object.values(PaymentMethod).includes(paymentMethod)) {
-      throw new AppError('Invalid payment method', 400, 'INVALID_PAYMENT_METHOD');
+      throw new AppError('Invalid payment method', 400, 'INVALID_PAYMENT_METHOD')
     }
 
     // Validate scheduledAt is in the future
-    const scheduledDate = new Date(scheduledAt);
+    const scheduledDate = new Date(scheduledAt)
     if (isNaN(scheduledDate.getTime()) || scheduledDate <= new Date()) {
-      throw new AppError('Scheduled time must be in the future', 400, 'INVALID_SCHEDULED_TIME');
+      throw new AppError('Scheduled time must be in the future', 400, 'INVALID_SCHEDULED_TIME')
     }
 
     // Calculate distance, duration and pricing first (based on current time? or scheduled time?)
@@ -912,8 +916,8 @@ const scheduleRide = async (req, res, next) => {
     const distanceKm = calculateDistance(
       pickupLatitude, pickupLongitude,
       dropoffLatitude, dropoffLongitude
-    );
-    const durationMinutes = Math.ceil(distanceKm * 2);
+    )
+    const durationMinutes = Math.ceil(distanceKm * 2)
 
     // Calculate pricing with potential surge and promotions at the scheduled time
     const pricing = await pricingService.calculateRidePrice({
@@ -924,7 +928,7 @@ const scheduleRide = async (req, res, next) => {
       pickupLongitude,
       rideTime: scheduledDate, // Use scheduled time for pricing
       promoCode
-    });
+    })
 
     // Request ride through matching service with full ride options
     const rideId = await matchingService.handleCreateRide(
@@ -945,40 +949,40 @@ const scheduleRide = async (req, res, next) => {
         tip: pricing.tip || 0,
         totalFare: pricing.totalFare,
         driverEarnings: pricing.driverEarnings,
-        paymentMethod: paymentMethod,
+        paymentMethod,
         vehicleType,
         notes,
         scheduledAt: scheduledDate
       }
-    );
+    )
 
     // Fetch the created ride to return in response
     const ride = await Ride.findByPk(rideId, {
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] }
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] }
       ]
-    });
+    })
 
     if (!ride) {
-      throw new AppError('Ride not found after creation', 404, 'RIDE_NOT_FOUND');
+      throw new AppError('Ride not found after creation', 404, 'RIDE_NOT_FOUND')
     }
 
     sendSuccess(res, {
       ride: ride.toJSON(),
       pricing
-    }, 'Ride scheduled successfully', 201);
+    }, 'Ride scheduled successfully', 201)
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Get scheduled rides for the user
  */
 const getScheduledRides = async (req, res, next) => {
   try {
-    const userId = req.userId;
-    const { status, page = 1, limit = 10 } = req.query;
+    const userId = req.userId
+    const { status, page = 1, limit = 10 } = req.query
 
     // We want rides that are scheduled (status: requested?) and scheduledAt is in the future
     // Assuming that scheduled rides have a status of 'requested' and a scheduledAt in the future
@@ -989,21 +993,21 @@ const getScheduledRides = async (req, res, next) => {
       // Since we don't have the model, we'll just filter by status requested for now.
       // We'll leave it as requested and let the frontend handle the scheduling.
       status: RideStatus.REQUESTED
-    };
+    }
     if (status) {
-      whereClause.status = status;
+      whereClause.status = status
     }
 
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         }
@@ -1011,7 +1015,7 @@ const getScheduledRides = async (req, res, next) => {
       order: [['requestedAt', 'DESC']],
       limit: parseInt(limit),
       offset: (parseInt(page) - 1) * parseInt(limit)
-    });
+    })
 
     sendSuccess(res, {
       rides: rides.rows,
@@ -1021,39 +1025,39 @@ const getScheduledRides = async (req, res, next) => {
         total: rides.count,
         pages: Math.ceil(rides.count / parseInt(limit))
       }
-    }, 'Scheduled rides retrieved successfully');
+    }, 'Scheduled rides retrieved successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Cancel a scheduled ride
  */
 const cancelScheduledRide = async (req, res, next) => {
   try {
-    const rideId = req.params.rideId;
-    const { reason } = req.body;
-    const userId = req.userId;
+    const rideId = req.params.rideId
+    const { reason } = req.body
+    const userId = req.userId
 
     if (!rideId) {
-      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID');
+      throw new AppError('Ride ID is required', 400, 'MISSING_RIDE_ID')
     }
 
-    const ride = await Ride.findByPk(rideId);
+    const ride = await Ride.findByPk(rideId)
     if (!ride) {
-      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND');
+      throw new AppError('Ride not found', 404, 'RIDE_NOT_FOUND')
     }
 
     // Only the passenger can cancel their scheduled ride
     if (ride.passengerId !== userId) {
-      throw new AppError('Unauthorized to cancel this ride', 403, 'UNAUTHORIZED');
+      throw new AppError('Unauthorized to cancel this ride', 403, 'UNAUTHORIZED')
     }
 
     // Check if ride can be cancelled (only if status is requested or scheduled)
-    const cancellableStatuses = [RideStatus.PENDING, RideStatus.REQUESTED]; // Adjust based on your statuses
+    const cancellableStatuses = [RideStatus.PENDING, RideStatus.REQUESTED] // Adjust based on your statuses
     if (!cancellableStatuses.includes(ride.status)) {
-      throw new AppError('Ride cannot be cancelled at this stage', 400, 'RIDE_CANNOT_CANCEL');
+      throw new AppError('Ride cannot be cancelled at this stage', 400, 'RIDE_CANNOT_CANCEL')
     }
 
     // Update ride
@@ -1062,49 +1066,49 @@ const cancelScheduledRide = async (req, res, next) => {
       cancellationReason: reason,
       cancelledBy: 'passenger',
       cancelledAt: new Date()
-    });
+    })
 
     // Notify via socket (if needed)
-    const socketService = require('../services/socketService');
+    const socketService = require('../services/socketService')
     socketService.sendRideStatusUpdate(rideId, 'cancelled', {
       reason,
       cancelledBy: 'passenger'
-    });
+    })
 
     // Refresh ride object
-    await ride.reload();
+    await ride.reload()
 
     sendSuccess(res, {
       ride: ride.toJSON()
-    }, 'Scheduled ride cancelled successfully');
+    }, 'Scheduled ride cancelled successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Get driver's ride history
  */
 const getDriverRideHistory = async (req, res, next) => {
   try {
-    const userId = req.userId;
-    const { status, page = 1, limit = 10 } = req.query;
+    const driverId = req.driverId
+    const { status, page = 1, limit = 10 } = req.query
 
-    const whereClause = { driverId: userId };
+    const whereClause = { driverId }
     if (status) {
-      whereClause.status = status;
+      whereClause.status = status
     }
 
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { model: User, as: 'passenger', attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] },
+        { model: User, as: 'passenger', attributes: ['id', 'email', 'phone'] },
         {
           model: Driver,
           as: 'driver',
           attributes: ['id', 'rating', 'ratingCount', 'totalRides'],
           include: [
-            { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'phone'] },
+            { model: User, as: 'user', attributes: ['id', 'email', 'phone'] },
             { model: Vehicle, as: 'vehicle', attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] }
           ]
         }
@@ -1112,7 +1116,7 @@ const getDriverRideHistory = async (req, res, next) => {
       order: [['completedAt', 'DESC']], // History is usually completed rides
       limit: parseInt(limit),
       offset: (parseInt(page) - 1) * parseInt(limit)
-    });
+    })
 
     sendSuccess(res, {
       rides: rides.rows,
@@ -1122,23 +1126,23 @@ const getDriverRideHistory = async (req, res, next) => {
         total: rides.count,
         pages: Math.ceil(rides.count / parseInt(limit))
       }
-    }, 'Driver ride history retrieved successfully');
+    }, 'Driver ride history retrieved successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 /**
  * Get driver's stats
  */
 const getDriverStats = async (req, res, next) => {
   try {
-    const userId = req.userId;
+    const userId = req.userId
 
     // Get stats from the Driver model or compute from rides
-    const driver = await Driver.findOne({ where: { userId: userId } });
+    const driver = await Driver.findOne({ where: { userId } })
     if (!driver) {
-      throw new AppError('Driver not found', 404, 'DRIVER_NOT_FOUND');
+      throw new AppError('Driver not found', 404, 'DRIVER_NOT_FOUND')
     }
 
     // We can compute stats from the Driver model if it has the fields
@@ -1152,15 +1156,15 @@ const getDriverStats = async (req, res, next) => {
     const stats = {
       totalRides: driver.totalRides || 0,
       averageRating: driver.rating || 0,
-      ratingCount: driver.ratingCount || 0,
+      ratingCount: driver.ratingCount || 0
       // Add other stats as needed
-    };
+    }
 
-    sendSuccess(res, { stats }, 'Driver stats retrieved successfully');
+    sendSuccess(res, { stats }, 'Driver stats retrieved successfully')
   } catch (error) {
-    next(error);
+    next(error)
   }
-};
+}
 
 module.exports = {
   requestRide,
@@ -1172,6 +1176,8 @@ module.exports = {
   getRide,
   getUserRides,
   getDriverRides,
+  getDriverRideRequests,
+  getDriverActiveRide,
   estimateRide,
   rateRide,
   applyPromotion,

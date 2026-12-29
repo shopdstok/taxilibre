@@ -1,7 +1,7 @@
-'use strict';
+'use strict'
 
-const { Sequelize, DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { Sequelize, DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const PaymentMethod = sequelize.define('PaymentMethod', {
   id: {
@@ -62,14 +62,14 @@ const PaymentMethod = sequelize.define('PaymentMethod', {
       }
     }
   ]
-});
+})
 
 // Define associations
 PaymentMethod.associate = (models) => {
   PaymentMethod.belongsTo(models.User, {
     foreignKey: 'userId',
     onDelete: 'CASCADE'
-  });
-};
+  })
+}
 
-module.exports = PaymentMethod;
+module.exports = PaymentMethod

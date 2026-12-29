@@ -1,8 +1,8 @@
 // Enhanced Driver Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes, Op } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes, Op } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Driver = sequelize.define('Driver', {
   id: {
@@ -175,50 +175,50 @@ const Driver = sequelize.define('Driver', {
     { fields: ['verificationStatus'] },
     { fields: ['stripeConnectId'] }
   ]
-});
+})
 
 // Instance methods
 Driver.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Update completion rate
 Driver.prototype.updateCompletionRate = async function () {
-  const { Ride } = require('../models');
+  const { Ride } = require('../models')
   const completedRides = await Ride.count({
     where: {
       driverId: this.id,
       status: 'COMPLETED'
     }
-  });
-  
- const totalRides = await Ride.count({
-   where: {
-     driverId: this.id,
-     status: {
+  })
+
+  const totalRides = await Ride.count({
+    where: {
+      driverId: this.id,
+      status: {
         [Op.not]: 'CANCELLED_BY_DRIVER'
-     }
-   }
- });
-  
-  this.completionRate = totalRides > 0 ? completedRides / totalRides : 0;
-  await this.save();
-};
+      }
+    }
+  })
+
+  this.completionRate = totalRides > 0 ? completedRides / totalRides : 0
+  await this.save()
+}
 
 // Update acceptance rate
 Driver.prototype.updateAcceptanceRate = async function () {
   // This would need to track ride requests vs acceptances
   // For now, we'll keep it as is and implement proper tracking later
-  await this.save();
-};
+  await this.save()
+}
 
 // Update rating
 Driver.prototype.updateRating = function (newRating) {
-  const totalRating = this.rating * this.ratingCount + newRating;
-  this.ratingCount += 1;
-  this.rating = totalRating / this.ratingCount;
-};
+  const totalRating = this.rating * this.ratingCount + newRating
+  this.ratingCount += 1
+  this.rating = totalRating / this.ratingCount
+}
 
 // Associations (to be defined elsewhere)
 // Driver.belongsTo(models.User, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -226,4 +226,4 @@ Driver.prototype.updateRating = function (newRating) {
 // Driver.hasMany(models.Ride, { foreignKey: 'driverId', as: 'driverRides' });
 // Driver.hasMany(models.DriverDocument, { foreignKey: 'driverId', onDelete: 'CASCADE' });
 
-module.exports = Driver;
+module.exports = Driver

@@ -1,8 +1,8 @@
 // Promotion Usage Model - Tracks individual uses of promotions
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const PromotionUsage = sequelize.define('PromotionUsage', {
   id: {
@@ -85,17 +85,17 @@ const PromotionUsage = sequelize.define('PromotionUsage', {
     { fields: ['rideId'] },
     { fields: ['appliedAt'] }
   ]
-});
+})
 
 // Instance methods
 PromotionUsage.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Associations
 // PromotionUsage.belongsTo(models.Promotion, { foreignKey: 'promotionId', onDelete: 'CASCADE' });
 // PromotionUsage.belongsTo(models.User, { foreignKey: 'userId', onDelete: 'CASCADE' });
 // PromotionUsage.belongsTo(models.Ride, { foreignKey: 'rideId', onDelete: 'SET NULL' });
 
-module.exports = PromotionUsage;
+module.exports = PromotionUsage

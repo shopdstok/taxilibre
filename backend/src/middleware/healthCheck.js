@@ -1,7 +1,6 @@
 'use strict'
 
 const { Pool } = require('pg')
-const Redis = require('ioredis')
 const { logger } = require('../services/loggingService')
 
 // PostgreSQL connection pool
@@ -76,7 +75,6 @@ async function healthCheck (req, res) {
 // Simple metrics endpoint
 async function metrics (req, res) {
   try {
-    const memoryUsage = process.memoryUsage()
     const cpuUsage = process.cpuUsage()
 
     // Get connection pool stats

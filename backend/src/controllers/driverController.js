@@ -1,6 +1,7 @@
-const { Driver, User, Vehicle, Ride, DriverStatus, PayoutMethod } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
+const { Driver, User, Vehicle, Ride, DriverStatus, PayoutMethod, RideStatus } = require('../models')
+const { sendSuccess } = require('../utils/response')
 const AppError = require('../middleware/errorMiddleware').AppError
+const matchingService = require('../services/matchingService')
 
 /**
  * Register as driver
@@ -71,10 +72,10 @@ const goOnline = async (req, res, next) => {
   try {
     const driverId = req.driverId
     await Driver.update(
-      { 
+      {
         status: DriverStatus.AVAILABLE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
     sendSuccess(res, { status: 'online' }, 'Driver is now online and available')
@@ -90,10 +91,10 @@ const goOffline = async (req, res, next) => {
   try {
     const driverId = req.driverId
     await Driver.update(
-      { 
+      {
         status: DriverStatus.OFFLINE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
     sendSuccess(res, { status: 'offline' }, 'Driver is now offline')
@@ -107,23 +108,40 @@ const goOffline = async (req, res, next) => {
  */
 const updateStatus = async (req, res, next) => {
   try {
-    const { status, currentLatitude, currentLongitude, heading, speed } = req.body
+    const { status, currentLatitude, currentLongitude, heading, speed, is_online: isOnline } = req.body
     const driverId = req.driverId
+    const requestedStatus = status !== undefined
+      ? status
+      : typeof isOnline === 'boolean'
+        ? (isOnline ? DriverStatus.AVAILABLE : DriverStatus.OFFLINE)
+        : undefined
+    const normalizedStatus = typeof requestedStatus === 'string'
+      ? ({ ONLINE: DriverStatus.AVAILABLE, OFFLINE: DriverStatus.OFFLINE }[requestedStatus.trim().toUpperCase()] ||
+        requestedStatus.trim().toUpperCase())
+      : requestedStatus
 
-    // Validate status if provided
-    if (status) {
-      if (!Object.values(DriverStatus).includes(status)) {
-        throw new AppError('Invalid driver status', 400, 'INVALID_DRIVER_STATUS')
+    if (normalizedStatus !== undefined && !Object.values(DriverStatus).includes(normalizedStatus)) {
+      throw new AppError('Invalid driver status', 400, 'INVALID_DRIVER_STATUS')
+    }
+
+    const hasLatitude = currentLatitude !== undefined && currentLatitude !== null
+    const hasLongitude = currentLongitude !== undefined && currentLongitude !== null
+    if (hasLatitude !== hasLongitude) {
+      throw new AppError('Both currentLatitude and currentLongitude are required', 400, 'INVALID_COORDINATES')
+    }
+
+    const updateData = { locationUpdatedAt: new Date() }
+    if (normalizedStatus !== undefined) updateData.status = normalizedStatus
+    if (hasLatitude) {
+      const latitude = Number(currentLatitude)
+      const longitude = Number(currentLongitude)
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        throw new AppError('Driver coordinates are invalid', 400, 'INVALID_COORDINATES')
       }
+      updateData.currentLat = latitude
+      updateData.currentLng = longitude
     }
-
-    const updateData = {
-      locationUpdatedAt: new Date()
-    }
-
-    if (status !== undefined) updateData.status = status
-    if (currentLatitude !== undefined) updateData.currentLat = currentLatitude
-    if (currentLongitude !== undefined) updateData.currentLng = currentLongitude
     if (heading !== undefined) updateData.heading = heading
     if (speed !== undefined) updateData.speed = speed
 
@@ -132,6 +150,18 @@ const updateStatus = async (req, res, next) => {
     const updatedDriver = await Driver.findByPk(driverId, {
       attributes: ['id', 'status', 'currentLat', 'currentLng', 'locationUpdatedAt', 'heading', 'speed']
     })
+    const vehicle = await Vehicle.findOne({ where: { driverId } })
+    if (vehicle && updatedDriver?.status === DriverStatus.AVAILABLE &&
+        updatedDriver.currentLat != null && updatedDriver.currentLng != null) {
+      await matchingService.updateDriverLocation(
+        driverId,
+        Number(updatedDriver.currentLat),
+        Number(updatedDriver.currentLng),
+        vehicle.type
+      )
+    } else if (vehicle) {
+      await matchingService.removeDriverFromMatching(driverId, vehicle.type)
+    }
 
     sendSuccess(res, {
       status: updatedDriver.status,
@@ -154,14 +184,14 @@ const getProfile = async (req, res, next) => {
     const driverId = req.driverId
     const driver = await Driver.findByPk(driverId, {
       include: [
-        { 
-          model: User, 
-          as: 'user', 
-          attributes: { exclude: ['password'] } 
+        {
+          model: User,
+          as: 'user',
+          attributes: { exclude: ['password'] }
         },
-        { 
-          model: Vehicle, 
-          as: 'vehicles' 
+        {
+          model: Vehicle,
+          as: 'vehicles'
         }
       ]
     })
@@ -172,13 +202,15 @@ const getProfile = async (req, res, next) => {
 
     sendSuccess(res, {
       ...driver.toJSON(),
-      user: driver.user ? {
-        id: driver.user.id,
-        firstName: driver.user.firstName,
-        lastName: driver.user.lastName,
-        email: driver.user.email,
-        phone: driver.user.phone
-      } : null,
+      user: driver.user
+        ? {
+            id: driver.user.id,
+            firstName: driver.user.firstName,
+            lastName: driver.user.lastName,
+            email: driver.user.email,
+            phone: driver.user.phone
+          }
+        : null,
       vehicles: driver.vehicles
     }, 'Driver profile retrieved')
   } catch (error) {
@@ -241,7 +273,7 @@ const getRides = async (req, res, next) => {
     const driverId = req.driverId
     const { status, page = 1, limit = 10 } = req.query
 
-    const whereClause = { driverId: driverId }
+    const whereClause = { driverId }
     if (status) {
       whereClause.status = status
     }
@@ -249,15 +281,15 @@ const getRides = async (req, res, next) => {
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { 
-          model: User, 
+        {
+          model: User,
           as: 'passenger',
-          attributes: ['id', 'firstName', 'lastName', 'email', 'phone'] 
+          attributes: ['id', 'firstName', 'lastName', 'email', 'phone']
         },
-        { 
-          model: Vehicle, 
+        {
+          model: Vehicle,
           as: 'vehicle',
-          attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType'] 
+          attributes: ['id', 'brand', 'model', 'year', 'color', 'licensePlate', 'vehicleType']
         }
       ],
       order: [['requestedAt', 'DESC']],
@@ -284,8 +316,7 @@ const getRides = async (req, res, next) => {
  */
 const getNearbyDrivers = async (req, res, next) => {
   try {
-    const { latitude, longitude, radius = 5000, vehicleType } = req.query
-    const userId = req.userId // This should be passenger ID
+    const { latitude, longitude, radius = 5000 } = req.query
 
     // Build where clause for drivers
     const whereClause = {
@@ -298,24 +329,24 @@ const getNearbyDrivers = async (req, res, next) => {
 
     const drivers = await Driver.findAll({
       where: whereClause,
-      include: [{ 
-        model: User, 
-        as: 'user', 
-        attributes: { exclude: ['password'] } 
+      include: [{
+        model: User,
+        as: 'user',
+        attributes: { exclude: ['password'] }
       }]
     })
 
     // Filter by distance and vehicle type
     const nearbyDrivers = drivers.filter(driver => {
       if (!driver.currentLat || !driver.currentLng) return false
-      
+
       const distance = calculateDistance(
         parseFloat(latitude),
         parseFloat(longitude),
         driver.currentLat,
         driver.currentLng
       )
-      
+
       // For simplicity, we're not filtering by vehicle type here
       // In a real implementation, we'd join with Vehicle table
       return distance <= radius
@@ -407,10 +438,10 @@ const acceptRide = async (req, res, next) => {
 
     // Update driver status
     await Driver.update(
-      { 
+      {
         status: DriverStatus.BUSY,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
 
@@ -451,10 +482,10 @@ const rejectRide = async (req, res, next) => {
 
     // Update driver status back to available
     await Driver.update(
-      { 
+      {
         status: DriverStatus.AVAILABLE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
 
@@ -528,10 +559,10 @@ const markArrived = async (req, res, next) => {
 
     // Update driver status
     await Driver.update(
-      { 
+      {
         status: DriverStatus.ON_RIDE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
 
@@ -574,20 +605,20 @@ const completeRide = async (req, res, next) => {
     // Update driver stats
     await Driver.incrementRideStats(driverId, {
       completed: true,
-      tipped: tipAmount ? true : false,
+      tipped: !!tipAmount,
       tipAmount: tipAmount || 0
     })
 
     // Update driver status to available
     await Driver.update(
-      { 
+      {
         status: DriverStatus.AVAILABLE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
 
-    sendSuccess(res, { 
+    sendSuccess(res, {
       rideId: ride.id,
       tip: ride.tip
     }, 'Ride completed')
@@ -639,10 +670,10 @@ const cancelRide = async (req, res, next) => {
 
     // Update driver status to available
     await Driver.update(
-      { 
+      {
         status: DriverStatus.AVAILABLE,
         locationUpdatedAt: new Date()
-      }, 
+      },
       { where: { id: driverId } }
     )
 

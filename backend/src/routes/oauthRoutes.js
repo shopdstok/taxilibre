@@ -2,7 +2,7 @@ const express = require('express')
 const router = express.Router()
 const oauth2Service = require('../services/oauth2Service')
 const jwtService = require('../services/jwtService')
-const { successResponse, errorResponse, AppError } = require('../middleware/errorMiddleware')
+const { successResponse, AppError } = require('../middleware/errorMiddleware')
 const auditLogService = require('../services/auditLogService')
 
 /**
@@ -30,7 +30,7 @@ router.get('/authorize/:provider', async (req, res, next) => {
 router.post('/callback/:provider', async (req, res, next) => {
   try {
     const { provider } = req.params
-    const { code, state } = req.body
+    const { code } = req.body
 
     if (!code) {
       throw new AppError('Authorization code is required', 400, 'MISSING_CODE')
@@ -194,9 +194,6 @@ router.delete('/unlink/:provider', async (req, res, next) => {
     if (!user) {
       throw new AppError('User not found', 404, 'USER_NOT_FOUND')
     }
-
-    // Check if user has password (required if unlinking all OAuth)
-    const hasPassword = !!user.password && user.password.length > 20
 
     const providerField = `${provider}Id`
     if (!user[providerField]) {

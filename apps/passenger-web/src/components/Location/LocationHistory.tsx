@@ -7,6 +7,7 @@ interface LocationHistoryProps {
     address: string;
     lat: number;
     lng: number;
+    timestamp?: number;
   }>;
   onSelectLocation: (location: any) => void;
 }
@@ -36,7 +37,7 @@ const LocationHistory: React.FC<LocationHistoryProps> = ({
               aria-setsize={sortedLocations.length}
               aria-posinset={index + 1}
               className="flex items-start space-x-3 px-3 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500"
-              tabindex="0"
+              tabIndex={0}
               onClick={() => onSelectLocation(location)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {

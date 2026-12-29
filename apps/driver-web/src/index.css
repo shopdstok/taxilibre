@@ -1,3 +1,8 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "../../../shared/theme.css";
+@config "../tailwind.config.js";
+
+/* Fix for relative path resolution */
+:root {
+  --theme-path: "../../../shared/theme.css";
+}

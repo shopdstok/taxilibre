@@ -63,7 +63,7 @@ const PaymentMethods = () => {
                     onChange={(e) => setCardNumber(e.target.value)}
                     placeholder="1234 5678 9012 3456"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    maxLength="19"
+                    maxLength={19}
                   />
                 </div>
 
@@ -91,7 +91,7 @@ const PaymentMethods = () => {
                       onChange={(e) => setCvv(e.target.value)}
                       placeholder="123"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      maxLength="3"
+                      maxLength={3}
                     />
                   </div>
                 </div>

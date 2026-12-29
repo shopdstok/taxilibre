@@ -1,5 +1,5 @@
 import React from 'react';
-import { StarBorderOutlined, StarFilled } from '@ant-design/icons';
+import { Star } from 'lucide-react';
 
 interface RatingStarsProps {
   rating: number;
@@ -25,10 +25,10 @@ const RatingStars: React.FC<RatingStarsProps> = ({
         key={i}
         role="radio"
         aria-checked={isFilled ? 'true' : 'false'}
-        aria-label={isFilled 
-          ? `${i} étoile${i > 1 ? 's' : ''}` 
-          : isHalf 
-            ? `${i - 0.5} étoile${i - 0.5 > 1 ? 's' : ''}` 
+        aria-label={isFilled
+          ? `${i} étoile${i > 1 ? 's' : ''}`
+          : isHalf
+            ? `${i - 0.5} étoile${i - 0.5 > 1 ? 's' : ''}`
             : `${i - 1} étoile${i - 1 > 1 ? 's' : ''}`}
         tabIndex={readOnly ? -1 : 0}
         onKeyDown={(e) => {
@@ -40,29 +40,18 @@ const RatingStars: React.FC<RatingStarsProps> = ({
         onClick={() => !readOnly && onRatingSelect(i)}
         className={`cursor-pointer inline-flex items-center ${!readOnly ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500' : ''}`}
       >
-        {isFilled ? (
-          <StarFilled
-            className={`text-yellow-400 w-${size} h-${size}`}
-          />
-        ) : isHalf ? (
-          <>
-            <StarFilled
-              className={`text-yellow-400 w-${size} h-${size}`/>
-            <StarBorderOutlined
-              className={`text-yellow-400 w-${size} h-${size}`/>
-            </>
-          )
-        ) : (
-          <StarBorderOutlined
-            className={`text-yellow-300 w-${size} h-${size}`}
-          />
-        )}
+        <Star
+          style={{ width: size, height: size }}
+          className={isFilled || isHalf ? 'text-yellow-400' : 'text-yellow-300'}
+          fill={isFilled ? 'currentColor' : isHalf ? 'currentColor' : 'none'}
+          fillOpacity={isHalf ? 0.5 : 1}
+        />
       </div>
     );
   }
 
   return (
-    <div 
+    <div
       className="flex items-center space-x-1"
       role="radiogroup"
       aria-label="Note du trajet"

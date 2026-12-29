@@ -4,6 +4,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 // Define types for our params
 interface PaymentParams {
   rideId?: string;
+  [key: string]: string | undefined;
 }
 
 const Payment = () => {
@@ -121,8 +122,8 @@ const Payment = () => {
                         aria-label="Numero de carte bancaire"
                         aria-required="true"
                         pattern="[\d\s]{13,19}"
-                        inputmode="numeric"
-                        maxLength="19"
+                        inputMode="numeric"
+                        maxLength={19}
                       />
                     </div>
 
@@ -141,7 +142,7 @@ const Payment = () => {
                           aria-label="Date d'expiration de la carte"
                           aria-required="true"
                           pattern="(0[1-9]|1[0-2])\/([0-9]{2})"
-                          inputmode="numeric"
+                          inputMode="numeric"
                         />
                       </div>
 
@@ -159,7 +160,7 @@ const Payment = () => {
                           aria-label="Code de sécurité CVV"
                           aria-required="true"
                           pattern="[0-9]{3,4}"
-                          inputmode="numeric"
+                          inputMode="numeric"
                           autoComplete="off"
                         />
                       </div>
@@ -173,8 +174,8 @@ const Payment = () => {
                 >
                   Traiter le paiement
                 </button>
-              </form>
-            </div>
+              </div>
+            </form>
           </div>
         </div>
       </main>

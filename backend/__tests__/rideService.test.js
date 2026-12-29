@@ -1,26 +1,26 @@
 /**
  * Ride Service tests
  */
-const { sequelize } = require('../src/config/database');
-const { Ride, User } = require('../src/models');
+const { sequelize } = require('../src/config/database')
+const { Ride, User } = require('../src/models')
 
 describe('Ride Service', () => {
   beforeAll(async () => {
-    await sequelize.authenticate();
+    await sequelize.authenticate()
     // Use force: true in test environment to avoid SQLite alter table issues
-    const syncOptions = { force: true };
-    console.log('syncOptions:', syncOptions);
+    const syncOptions = { force: true }
+    console.log('syncOptions:', syncOptions)
     try {
-      await sequelize.sync(syncOptions);
+      await sequelize.sync(syncOptions)
     } catch (error) {
-      console.error('Error during sync:', error);
-      throw error;
+      console.error('Error during sync:', error)
+      throw error
     }
-  });
+  })
 
   afterAll(async () => {
-    await sequelize.close();
-  });
+    await sequelize.close()
+  })
 
   describe('Ride Model', () => {
     it('should create a ride', async () => {
@@ -31,7 +31,7 @@ describe('Ride Service', () => {
         name: 'Ride Test User',
         phone: '+1234567890',
         role: 'passenger'
-      });
+      })
 
       const ride = await Ride.create({
         passengerId: user.id,
@@ -47,17 +47,17 @@ describe('Ride Service', () => {
         pricePerKm: 1.5,
         pricePerMinute: 0.25,
         status: 'requested'
-      });
+      })
 
-      expect(ride).toBeDefined();
-      expect(ride.id).toBeDefined();
-      expect(ride.passengerId).toBe(user.id);
-      expect(ride.status).toBe('requested');
+      expect(ride).toBeDefined()
+      expect(ride.id).toBeDefined()
+      expect(ride.passengerId).toBe(user.id)
+      expect(ride.status).toBe('requested')
 
       // Cleanup
-      await ride.destroy();
-      await user.destroy();
-    });
+      await ride.destroy()
+      await user.destroy()
+    })
 
     it('should update ride status', async () => {
       const user = await User.create({
@@ -66,7 +66,7 @@ describe('Ride Service', () => {
         name: 'Ride Status Test User',
         phone: '+1234567890',
         role: 'passenger'
-      });
+      })
 
       const ride = await Ride.create({
         passengerId: user.id,
@@ -82,16 +82,16 @@ describe('Ride Service', () => {
         pricePerKm: 1.5,
         pricePerMinute: 0.25,
         status: 'requested'
-      });
+      })
 
-      await ride.update({ status: 'accepted' });
-      const updatedRide = await Ride.findByPk(ride.id);
+      await ride.update({ status: 'accepted' })
+      const updatedRide = await Ride.findByPk(ride.id)
 
-      expect(updatedRide.status).toBe('accepted');
+      expect(updatedRide.status).toBe('accepted')
 
       // Cleanup
-      await ride.destroy();
-      await user.destroy();
-    });
-  });
-});
+      await ride.destroy()
+      await user.destroy()
+    })
+  })
+})

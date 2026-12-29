@@ -1,8 +1,9 @@
-const { User, Profile, Driver, RefreshToken } = require('../models')
+const bcrypt = require('bcryptjs')
+const { Sequelize } = require('sequelize')
+const { User, Profile, Driver } = require('../models')
 const jwtService = require('./jwtService')
 const otpService = require('./otpService')
 const emailService = require('./emailService')
-const smsService = require('./smsService')
 const { logger } = require('./loggingService')
 const crypto = require('crypto')
 const speakeasy = require('speakeasy')
@@ -20,7 +21,7 @@ class AuthService {
    * @param {string} role - User's role (passenger, driver, admin)
    * @returns {Object} Created user and tokens
    */
-  async registerUser(email, phone, password, role = 'passenger') {
+  async registerUser (email, phone, password, role = 'passenger') {
     try {
       // Validate inputs
       if (!email || !password) {
@@ -110,7 +111,7 @@ class AuthService {
    * @param {string} password - User's password
    * @returns {Object} User and tokens
    */
-  async loginUser(email, password) {
+  async loginUser (email, password) {
     try {
       // Validate inputs
       if (!email || !password) {
@@ -165,7 +166,7 @@ class AuthService {
    * @param {string} code - 6-digit verification code
    * @returns {Object} Result
    */
-  async verifyEmail(userId, code) {
+  async verifyEmail (userId, code) {
     try {
       // Validate inputs
       if (!userId || !code) {
@@ -219,7 +220,7 @@ class AuthService {
    * @param {string} otp - 6-digit OTP code
    * @returns {Object} Result
    */
-  async verifyPhone(userId, otp) {
+  async verifyPhone (userId, otp) {
     try {
       // Validate inputs
       if (!userId || !otp) {
@@ -268,7 +269,7 @@ class AuthService {
    * @param {string} refreshToken - Refresh token
    * @returns {Object} New token pair
    */
-  async refreshAccessToken(refreshToken) {
+  async refreshAccessToken (refreshToken) {
     try {
       if (!refreshToken) {
         throw new Error('Refresh token is required')
@@ -281,7 +282,7 @@ class AuthService {
 
       return tokens
     } catch (error) {
-      logger.error('Error in refreshAccessToken', { error })
+      logger.error('Error in refreshAccessToken', { error: error.message })
       throw error
     }
   }
@@ -292,7 +293,7 @@ class AuthService {
    * @param {string} refreshToken - Refresh token to invalidate
    * @returns {Object} Result
    */
-  async logout(userId, refreshToken) {
+  async logout (userId, refreshToken) {
     try {
       if (!userId) {
         throw new Error('User ID is required')
@@ -320,7 +321,7 @@ class AuthService {
    * @param {string} userId - User's ID
    * @returns {Object} Secret and QR code
    */
-  async setup2FA(userId) {
+  async setup2FA (userId) {
     try {
       // Validate user exists and is a driver
       const user = await User.findByPk(userId, {
@@ -336,7 +337,7 @@ class AuthService {
 
       // Generate secret
       const secret = speakeasy.generateSecret({ length: 20 })
-      
+
       // Generate QR code
       const qrCodeUrl = await qrcode.toDataURL(secret.otpauth_url)
 
@@ -359,7 +360,7 @@ class AuthService {
    * @param {string} token - 6-digit 2FA token
    * @returns {Object} Result
    */
-  async verify2FA(userId, token) {
+  async verify2FA (userId, token) {
     try {
       // Validate inputs
       if (!userId || !token) {
@@ -381,12 +382,12 @@ class AuthService {
       // For this implementation, we'll generate a demo secret
       // In production, this should be stored securely during setup
       const secret = process.env.TWO_FA_SECRET || 'JBSWY3DPEHPK3PXP' // Demo secret
-      
+
       // Verify token
       const verified = speakeasy.totp.verify({
-        secret: secret,
+        secret,
         encoding: 'base32',
-        token: token
+        token
       })
 
       if (!verified) {
@@ -400,7 +401,7 @@ class AuthService {
         message: '2FA verified successfully'
       }
     } catch (error) {
-      logger.error('Error in verify2FA', { error, userId, token })
+      logger.error('Error in verify2FA', { error: error.message, userId })
       throw error
     }
   }
@@ -410,7 +411,7 @@ class AuthService {
    * @param {string} email - User's email
    * @returns {Object} Result
    */
-  async requestPasswordReset(email) {
+  async requestPasswordReset (email) {
     try {
       if (!email) {
         throw new Error('Email is required')
@@ -444,14 +445,14 @@ class AuthService {
       // Send email
       await emailService.sendPasswordReset(email, resetToken)
 
-      logger.info('Password reset requested', { userId: user.id, email })
+      logger.info('Password reset requested', { userId: user.id })
 
       return {
         success: true,
         message: 'If the email is registered, you will receive a reset link'
       }
     } catch (error) {
-      logger.error('Error in requestPasswordReset', { error, email })
+      logger.error('Error in requestPasswordReset', { error: error.message })
       throw error
     }
   }
@@ -462,7 +463,7 @@ class AuthService {
    * @param {string} newPassword - New password
    * @returns {Object} Result
    */
-  async resetPassword(token, newPassword) {
+  async resetPassword (token, newPassword) {
     try {
       if (!token || !newPassword) {
         throw new Error('Token and new password are required')
@@ -510,7 +511,7 @@ class AuthService {
         message: 'Password has been reset successfully'
       }
     } catch (error) {
-      logger.error('Error in resetPassword', { error, token })
+      logger.error('Error in resetPassword', { error: error.message })
       throw error
     }
   }

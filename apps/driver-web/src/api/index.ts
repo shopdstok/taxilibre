@@ -1,8 +1,7 @@
 import axios from 'axios'
-import { useSession } from '@/context/AuthContext'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3003/api/v1',
 })
 
 // Request interceptor for adding auth token
@@ -26,10 +25,11 @@ api.interceptors.response.use(
       originalRequest._retry = true
       try {
         const refreshToken = localStorage.getItem('refreshToken')
-        const { data } = await api.post('/auth/refresh-token', { refreshToken })
-        localStorage.setItem('token', data.accessToken)
-        localStorage.setItem('refreshToken', data.refreshToken)
-        api.defaults.headers.common.Authorization = `Bearer ${data.accessToken}`
+        const response = await api.post('/auth/refresh-token', { refreshToken })
+        const tokens = response.data.data.tokens
+        localStorage.setItem('token', tokens.accessToken)
+        localStorage.setItem('refreshToken', tokens.refreshToken)
+        api.defaults.headers.common.Authorization = `Bearer ${tokens.accessToken}`
         return api(originalRequest)
       } catch (err) {
         // If refresh token fails, logout - using direct localStorage access instead of hook

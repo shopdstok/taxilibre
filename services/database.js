@@ -15,7 +15,7 @@ class DatabaseService {
       });
       return { data: user ? user.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching user by ID:', error);
+      logger.error('Error fetching user by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -28,7 +28,7 @@ class DatabaseService {
       });
       return { data: user ? user.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching user by email:', error);
+      logger.error('Error fetching user by email:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -55,7 +55,7 @@ class DatabaseService {
         error: null 
       };
     } catch (error) {
-      logger.error('Error fetching users:', error);
+      logger.error('Error fetching users:', error.message);
       return { data: [], count: 0, error: error.message };
     }
   }
@@ -78,7 +78,7 @@ class DatabaseService {
       
       return { data: userDataResponse, error: null };
     } catch (error) {
-      logger.error('Error creating user:', error);
+      logger.error('Error creating user:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -109,7 +109,7 @@ class DatabaseService {
       
       return { data: userDataResponse, error: null };
     } catch (error) {
-      logger.error('Error updating user:', error);
+      logger.error('Error updating user:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -122,7 +122,7 @@ class DatabaseService {
         error: deletedCount === 0 ? 'User not found' : null 
       };
     } catch (error) {
-      logger.error('Error deleting user:', error);
+      logger.error('Error deleting user:', error.message);
       return { success: false, error: error.message };
     }
   }
@@ -134,7 +134,7 @@ class DatabaseService {
     try {
       return await bcrypt.compare(plainPassword, hashedPassword);
     } catch (error) {
-      logger.error('Error verifying password:', error);
+      logger.error('Error verifying password:', error.message);
       return false;
     }
   }
@@ -153,7 +153,7 @@ class DatabaseService {
         { expiresIn: '7d' }
       );
     } catch (error) {
-      logger.error('Error generating token:', error);
+      logger.error('Error generating token:', error.message);
       throw error;
     }
   }
@@ -169,7 +169,7 @@ class DatabaseService {
       });
       return { data: driver ? driver.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching driver by user ID:', error);
+      logger.error('Error fetching driver by user ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -181,7 +181,7 @@ class DatabaseService {
       });
       return { data: driver ? driver.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching driver by ID:', error);
+      logger.error('Error fetching driver by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -207,7 +207,7 @@ class DatabaseService {
         error: null 
       };
     } catch (error) {
-      logger.error('Error fetching drivers:', error);
+      logger.error('Error fetching drivers:', error.message);
       return { data: [], count: 0, error: error.message };
     }
   }
@@ -217,7 +217,7 @@ class DatabaseService {
       const driver = await Driver.create(driverData);
       return { data: driver.get(), error: null };
     } catch (error) {
-      logger.error('Error creating driver:', error);
+      logger.error('Error creating driver:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -235,7 +235,7 @@ class DatabaseService {
       
       return { data: updatedRows[0].get(), error: null };
     } catch (error) {
-      logger.error('Error updating driver:', error);
+      logger.error('Error updating driver:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -254,7 +254,7 @@ class DatabaseService {
       });
       return { data: ride ? ride.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching ride by ID:', error);
+      logger.error('Error fetching ride by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -286,7 +286,7 @@ class DatabaseService {
         error: null 
       };
     } catch (error) {
-      logger.error('Error fetching rides:', error);
+      logger.error('Error fetching rides:', error.message);
       return { data: [], count: 0, error: error.message };
     }
   }
@@ -296,7 +296,7 @@ class DatabaseService {
       const ride = await Ride.create(rideData);
       return { data: ride.get(), error: null };
     } catch (error) {
-      logger.error('Error creating ride:', error);
+      logger.error('Error creating ride:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -314,7 +314,7 @@ class DatabaseService {
       
       return { data: updatedRows[0].get(), error: null };
     } catch (error) {
-      logger.error('Error updating ride:', error);
+      logger.error('Error updating ride:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -327,7 +327,7 @@ class DatabaseService {
         error: deletedCount === 0 ? 'Ride not found' : null 
       };
     } catch (error) {
-      logger.error('Error deleting ride:', error);
+      logger.error('Error deleting ride:', error.message);
       return { success: false, error: error.message };
     }
   }
@@ -340,7 +340,7 @@ class DatabaseService {
       const payment = await Payment.findByPk(id);
       return { data: payment ? payment.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching payment by ID:', error);
+      logger.error('Error fetching payment by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -353,7 +353,7 @@ class DatabaseService {
       });
       return { data: payments.map(p => p.get()), error: null };
     } catch (error) {
-      logger.error('Error fetching payments by ride ID:', error);
+      logger.error('Error fetching payments by ride ID:', error.message);
       return { data: [], error: error.message };
     }
   }
@@ -363,7 +363,7 @@ class DatabaseService {
       const payment = await Payment.create(paymentData);
       return { data: payment.get(), error: null };
     } catch (error) {
-      logger.error('Error creating payment:', error);
+      logger.error('Error creating payment:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -381,7 +381,7 @@ class DatabaseService {
       
       return { data: updatedRows[0].get(), error: null };
     } catch (error) {
-      logger.error('Error updating payment:', error);
+      logger.error('Error updating payment:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -394,7 +394,7 @@ class DatabaseService {
       const vehicle = await Vehicle.findByPk(id);
       return { data: vehicle ? vehicle.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching vehicle by ID:', error);
+      logger.error('Error fetching vehicle by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -407,7 +407,7 @@ class DatabaseService {
       });
       return { data: vehicles.map(v => v.get()), error: null };
     } catch (error) {
-      logger.error('Error fetching vehicles by driver ID:', error);
+      logger.error('Error fetching vehicles by driver ID:', error.message);
       return { data: [], error: error.message };
     }
   }
@@ -417,7 +417,7 @@ class DatabaseService {
       const vehicle = await Vehicle.create(vehicleData);
       return { data: vehicle.get(), error: null };
     } catch (error) {
-      logger.error('Error creating vehicle:', error);
+      logger.error('Error creating vehicle:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -435,7 +435,7 @@ class DatabaseService {
       
       return { data: updatedRows[0].get(), error: null };
     } catch (error) {
-      logger.error('Error updating vehicle:', error);
+      logger.error('Error updating vehicle:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -453,7 +453,7 @@ class DatabaseService {
       });
       return { data: review ? review.get() : null, error: null };
     } catch (error) {
-      logger.error('Error fetching review by ID:', error);
+      logger.error('Error fetching review by ID:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -469,7 +469,7 @@ class DatabaseService {
       });
       return { data: reviews.map(r => r.get()), error: null };
     } catch (error) {
-      logger.error('Error fetching reviews by ride ID:', error);
+      logger.error('Error fetching reviews by ride ID:', error.message);
       return { data: [], error: error.message };
     }
   }
@@ -479,7 +479,7 @@ class DatabaseService {
       const review = await Review.create(reviewData);
       return { data: review.get(), error: null };
     } catch (error) {
-      logger.error('Error creating review:', error);
+      logger.error('Error creating review:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -492,7 +492,7 @@ class DatabaseService {
       const auditLog = await AuditLog.create(auditData);
       return { data: auditLog.get(), error: null };
     } catch (error) {
-      logger.error('Error creating audit log:', error);
+      logger.error('Error creating audit log:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -524,7 +524,7 @@ class DatabaseService {
         error: null 
       };
     } catch (error) {
-      logger.error('Error fetching audit logs:', error);
+      logger.error('Error fetching audit logs:', error.message);
       return { data: [], count: 0, error: error.message };
     }
   }
@@ -537,7 +537,7 @@ class DatabaseService {
       const refreshToken = await RefreshToken.create(tokenData);
       return { data: refreshToken.get(), error: null };
     } catch (error) {
-      logger.error('Error creating refresh token:', error);
+      logger.error('Error creating refresh token:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -550,7 +550,7 @@ class DatabaseService {
       });
       return { data: refreshToken ? refreshToken.get() : null, error: null };
     } catch (error) {
-      logger.error('Error finding refresh token:', error);
+      logger.error('Error finding refresh token:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -563,7 +563,7 @@ class DatabaseService {
       );
       return { success: updatedCount > 0, error: null };
     } catch (error) {
-      logger.error('Error revoking refresh token:', error);
+      logger.error('Error revoking refresh token:', error.message);
       return { success: false, error: error.message };
     }
   }
@@ -576,7 +576,7 @@ class DatabaseService {
       const session = await UserSession.create(sessionData);
       return { data: session.get(), error: null };
     } catch (error) {
-      logger.error('Error creating user session:', error);
+      logger.error('Error creating user session:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -589,7 +589,7 @@ class DatabaseService {
       });
       return { data: session ? session.get() : null, error: null };
     } catch (error) {
-      logger.error('Error finding session by token:', error);
+      logger.error('Error finding session by token:', error.message);
       return { data: null, error: error.message };
     }
   }
@@ -599,7 +599,7 @@ class DatabaseService {
       const deletedCount = await UserSession.destroy({ where: { id } });
       return { success: deletedCount > 0, error: null };
     } catch (error) {
-      logger.error('Error invalidating session:', error);
+      logger.error('Error invalidating session:', error.message);
       return { success: false, error: error.message };
     }
   }
@@ -609,7 +609,7 @@ class DatabaseService {
       const deletedCount = await UserSession.destroy({ where: { user_id: userId } });
       return { success: deletedCount > 0, count: deletedCount, error: null };
     } catch (error) {
-      logger.error('Error invalidating user sessions:', error);
+      logger.error('Error invalidating user sessions:', error.message);
       return { success: false, error: error.message };
     }
   }

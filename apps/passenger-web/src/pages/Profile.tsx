@@ -169,7 +169,7 @@ export default function Profile() {
                     name="address"
                     value={formData.address}
                     onChange={handleChange}
-                    rows="3"
+                    rows={3}
                     className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     aria-label="Adresse complète"
                     placeholder="123 Rue de Paris, 75001 Paris"
@@ -210,7 +210,7 @@ export default function Profile() {
                 className="text-sm text-gray-600 hover:text-gray-900"
               >
                 Retour au tableau de bord
-              </div>
+              </button>
             </div>
           </form>
         </div>

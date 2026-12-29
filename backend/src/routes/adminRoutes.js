@@ -3,7 +3,7 @@ const router = express.Router()
 const { authenticateToken } = require('../middleware/authMiddleware')
 const { checkAdmin } = require('../middleware/adminMiddleware')
 const { User, Driver, Ride, Payment } = require('../models')
-const { Op, fn, col, Sequelize } = require('sequelize')
+const { Op } = require('sequelize')
 const { AppError } = require('../middleware/errorMiddleware')
 
 // ============================================================
@@ -24,18 +24,6 @@ router.get('/dashboard', async (req, res, next) => {
 
     const [totalUsers, totalDrivers, totalRides, totalRevenue] = await Promise.all([
       User.count(), Driver.count(), Ride.count(), Payment.sum('amount')
-    ])
-
-    const [pendingDrivers, approvedDrivers, rejectedDrivers] = await Promise.all([
-      Driver.count({ where: { verificationStatus: 'pending' } }),
-      Driver.count({ where: { verificationStatus: 'approved' } }),
-      Driver.count({ where: { verificationStatus: 'rejected' } })
-    ])
-
-    const [ongoingToday, completedToday, cancelledToday] = await Promise.all([
-      Ride.count({ where: { status: 'ongoing', createdAt: { [Op.between]: [startOfDay, endOfDay] } } }),
-      Ride.count({ where: { status: 'completed', createdAt: { [Op.between]: [startOfDay, endOfDay] } } }),
-      Ride.count({ where: { status: 'cancelled', createdAt: { [Op.between]: [startOfDay, endOfDay] } } })
     ])
 
     const revenueToday = await Payment.sum('amount', { where: { createdAt: { [Op.between]: [startOfDay, endOfDay] } } }) || 0

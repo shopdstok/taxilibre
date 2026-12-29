@@ -1,4 +1,4 @@
-﻿const redis = require('redis')
+const redis = require('redis')
 const { logger } = require('../services/loggingService')
 
 /**
@@ -117,6 +117,7 @@ const buildKv = (client) => {
     expire: (key, seconds) => call(() => client.expire(key, Number(seconds)), false),
     incr: (key) => call(() => client.incr(key), 0),
     keys: (pattern) => call(() => client.keys(pattern), []),
+    zrem: (key, ...members) => call(() => client.zRem(key, members), 0),
 
     // GEO — legacy positional signature: (key, longitude, latitude, member)
     geoAdd: (key, longitude, latitude, member) =>

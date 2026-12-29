@@ -1,8 +1,7 @@
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY)
-const { Ride, Driver, User, Payment } = require('../models')
+const { Ride, Driver, Payment } = require('../models')
 const { sequelize } = require('../config/database')
 const { logger } = require('../services/loggingService')
-const crypto = require('crypto')
 
 /**
  * Create a Stripe Connect Express account for a driver
@@ -23,15 +22,14 @@ const createConnectAccount = async (driverData) => {
       state,
       postalCode,
       country,
-      dateOfBirth,
-      ssnLast4 // For individuals - in production, use proper identity verification
+      dateOfBirth
     } = driverData
 
     // Create the Connect Express account
     const account = await stripe.accounts.create({
       type: 'express',
       country: country || 'IE',
-      email: email,
+      email,
       capabilities: {
         card_payments: { requested: true },
         transfers: { requested: true }
@@ -40,20 +38,20 @@ const createConnectAccount = async (driverData) => {
       individual: {
         first_name: firstName,
         last_name: lastName,
-        phone: phone,
+        phone,
         address: {
           line1: addressLine1,
           line2: addressLine2,
-          city: city,
-          state: state,
+          city,
+          state,
           postal_code: postalCode,
-          country: country
+          country
         },
         dob: {
           day: dateOfBirth ? new Date(dateOfBirth).getDate() : null,
           month: dateOfBirth ? new Date(dateOfBirth).getMonth() + 1 : null,
           year: dateOfBirth ? new Date(dateOfBirth).getFullYear() : null
-        },
+        }
         // In production, you would collect proper ID verification
         // ssn_last_4: ssnLast4 // Only for US, for other countries use appropriate verification
       },
@@ -68,7 +66,7 @@ const createConnectAccount = async (driverData) => {
       }
     })
 
-    logger.info(`Stripe Connect account created for driver ${driverId}`, { 
+    logger.info(`Stripe Connect account created for driver ${driverId}`, {
       accountId: account.id,
       driverId
     })
@@ -76,16 +74,16 @@ const createConnectAccount = async (driverData) => {
     return {
       success: true,
       accountId: account.id,
-      onboardingUrl: account.capabilities.transfers.pending ? 
-        `https://connect.stripe.com/express/${account.id}/oauth/authorize` : 
-        null,
+      onboardingUrl: account.capabilities.transfers.pending
+        ? `https://connect.stripe.com/express/${account.id}/oauth/authorize`
+        : null,
       requiresAction: account.requirements.currently_due.length > 0 ||
                      account.requirements.past_due.length > 0 ||
                      account.requirements.pending_verification.length > 0
     }
   } catch (error) {
-    logger.error('Error creating Stripe Connect account', { 
-      error, 
+    logger.error('Error creating Stripe Connect account', {
+      error,
       driverData: { driverId: driverData.driverId }
     })
     throw error
@@ -116,8 +114,8 @@ const getAccountLink = async (accountId, driverId) => {
       expiresAt: accountLink.expires_at
     }
   } catch (error) {
-    logger.error('Error creating Stripe Connect account link', { 
-      error, 
+    logger.error('Error creating Stripe Connect account link', {
+      error,
       accountId,
       driverId
     })
@@ -133,7 +131,7 @@ const getAccountLink = async (accountId, driverId) => {
 const retrieveConnectAccount = async (accountId) => {
   try {
     const account = await stripe.accounts.retrieve(accountId)
-    
+
     return {
       success: true,
       account: {
@@ -154,8 +152,8 @@ const retrieveConnectAccount = async (accountId) => {
       }
     }
   } catch (error) {
-    logger.error('Error retrieving Stripe Connect account', { 
-      error, 
+    logger.error('Error retrieving Stripe Connect account', {
+      error,
       accountId
     })
     throw error
@@ -171,14 +169,14 @@ const retrieveConnectAccount = async (accountId) => {
 const updateConnectAccount = async (accountId, updates) => {
   try {
     const account = await stripe.accounts.update(accountId, updates)
-    
+
     return {
       success: true,
       account
     }
   } catch (error) {
-    logger.error('Error updating Stripe Connect account', { 
-      error, 
+    logger.error('Error updating Stripe Connect account', {
+      error,
       accountId
     })
     throw error
@@ -221,7 +219,7 @@ const createConnectedPaymentIntent = async ({ paymentData, driverStripeId }) => 
       payment_method: paymentMethodId,
       // Destination charge - transfer to driver's account after Stripe fee
       transfer_data: {
-        destination: driverStripeId,
+        destination: driverStripeId
         // Amount to transfer to driver (we'll calculate this after Stripe fees)
         // For now, we'll send the full amount and handle fees separately
         // In production, you'd calculate the net amount after Stripe fees
@@ -259,8 +257,8 @@ const createConnectedPaymentIntent = async ({ paymentData, driverStripeId }) => 
       requiresAction: paymentIntent.status === 'requires_action'
     }
   } catch (error) {
-    logger.error('Error creating connected payment intent', { 
-      error, 
+    logger.error('Error creating connected payment intent', {
+      error,
       paymentData,
       driverStripeId
     })
@@ -277,7 +275,7 @@ const createConnectedPaymentIntent = async ({ paymentData, driverStripeId }) => 
 const confirmConnectedPaymentIntent = async ({ paymentIntentId, paymentMethodId }) => {
   try {
     const confirmParams = {}
-    
+
     if (paymentMethodId) {
       confirmParams.payment_method = paymentMethodId
     }
@@ -299,8 +297,8 @@ const confirmConnectedPaymentIntent = async ({ paymentIntentId, paymentMethodId 
       requiresAction: paymentIntent.status === 'requires_action'
     }
   } catch (error) {
-    logger.error('Error confirming connected payment intent', { 
-      error, 
+    logger.error('Error confirming connected payment intent', {
+      error,
       paymentIntentId,
       paymentMethodId
     })
@@ -316,7 +314,7 @@ const confirmConnectedPaymentIntent = async ({ paymentIntentId, paymentMethodId 
 const retrievePaymentIntent = async (paymentIntentId) => {
   try {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
-    
+
     return {
       success: true,
       paymentIntent: {
@@ -331,8 +329,8 @@ const retrievePaymentIntent = async (paymentIntentId) => {
       }
     }
   } catch (error) {
-    logger.error('Error retrieving payment intent', { 
-      error, 
+    logger.error('Error retrieving payment intent', {
+      error,
       paymentIntentId
     })
     throw error
@@ -370,8 +368,8 @@ const createConnectedRefund = async ({ paymentIntentId, amount, reason }) => {
       }
     }
   } catch (error) {
-    logger.error('Error creating connected refund', { 
-      error, 
+    logger.error('Error creating connected refund', {
+      error,
       paymentIntentId,
       amount,
       reason
@@ -397,7 +395,7 @@ const createPayout = async ({ driverStripeId, amount, currency = 'eur', method =
     const payout = await stripe.payouts.create({
       amount: Math.round(amount * 100), // Convert to cents
       currency: currency.toLowerCase(),
-      method: method, // 'standard' or 'instant'
+      method, // 'standard' or 'instant'
       destination: driverStripeId,
       metadata: {
         platform: 'taxilibre',
@@ -405,7 +403,7 @@ const createPayout = async ({ driverStripeId, amount, currency = 'eur', method =
       }
     })
 
-    logger.info(`Payout created for driver`, { 
+    logger.info('Payout created for driver', {
       driverStripeId,
       amount,
       payoutId: payout.id
@@ -424,8 +422,8 @@ const createPayout = async ({ driverStripeId, amount, currency = 'eur', method =
       }
     }
   } catch (error) {
-    logger.error('Error creating payout', { 
-      error, 
+    logger.error('Error creating payout', {
+      error,
       driverStripeId,
       amount,
       currency,
@@ -443,7 +441,7 @@ const createPayout = async ({ driverStripeId, amount, currency = 'eur', method =
 const retrievePayout = async (payoutId) => {
   try {
     const payout = await stripe.payouts.retrieve(payoutId)
-    
+
     return {
       success: true,
       payout: {
@@ -457,8 +455,8 @@ const retrievePayout = async (payoutId) => {
       }
     }
   } catch (error) {
-    logger.error('Error retrieving payout', { 
-      error, 
+    logger.error('Error retrieving payout', {
+      error,
       payoutId
     })
     throw error
@@ -484,7 +482,7 @@ const constructConnectWebhookEvent = (payload, sig) => {
       event
     }
   } catch (error) {
-    logger.error('Error constructing Stripe Connect webhook event', { 
+    logger.error('Error constructing Stripe Connect webhook event', {
       error: error.message
     })
     return {
@@ -503,9 +501,9 @@ const handleAccountUpdated = async (event) => {
   try {
     const account = event.data.object
     const driverId = account.metadata?.driverId
-    
+
     if (!driverId) {
-      logger.warn('Stripe Connect account updated without driver metadata', { 
+      logger.warn('Stripe Connect account updated without driver metadata', {
         accountId: account.id
       })
       return
@@ -515,19 +513,19 @@ const handleAccountUpdated = async (event) => {
     const chargesEnabled = account.charges_enabled
     const payoutsEnabled = account.payouts_enabled
     const detailsSubmitted = account.details_submitted
-    
+
     const isVerified = chargesEnabled && payoutsEnabled && detailsSubmitted
 
     await Driver.update(
-      { 
-        isVerified: isVerified,
+      {
+        isVerified,
         verificationStatus: isVerified ? 'APPROVED' : 'PENDING',
         verifiedAt: isVerified ? new Date() : null
-      }, 
+      },
       { where: { id: driverId } }
     )
 
-    logger.info(`Driver ${driverId} verification status updated to ${isVerified}`, { 
+    logger.info(`Driver ${driverId} verification status updated to ${isVerified}`, {
       accountId: account.id,
       driverId
     })
@@ -535,8 +533,8 @@ const handleAccountUpdated = async (event) => {
     // Notify driver via WebSocket/Socket.io
     const socketService = require('./socketService')
     socketService.sendToUser(
-      driverId, 
-      'stripe:account:updated', 
+      driverId,
+      'stripe:account:updated',
       {
         accountId: account.id,
         isVerified,
@@ -547,7 +545,7 @@ const handleAccountUpdated = async (event) => {
       }
     )
   } catch (error) {
-    logger.error('Error handling account.updated webhook', { 
+    logger.error('Error handling account.updated webhook', {
       error,
       eventId: event.id
     })
@@ -564,9 +562,9 @@ const handleAccountDeauthorized = async (event) => {
   try {
     const account = event.data.object
     const driverId = account.metadata?.driverId
-    
+
     if (!driverId) {
-      logger.warn('Stripe Connect account deauthorized without driver metadata', { 
+      logger.warn('Stripe Connect account deauthorized without driver metadata', {
         accountId: account.id
       })
       return
@@ -574,15 +572,15 @@ const handleAccountDeauthorized = async (event) => {
 
     // Disable the driver's ability to receive payouts
     await Driver.update(
-      { 
+      {
         isVerified: false,
         verificationStatus: 'PENDING',
         stripeConnectId: null // Remove the Connect ID
-      }, 
+      },
       { where: { id: driverId } }
     )
 
-    logger.info(`Driver ${driverId} Stripe Connect account deauthorized`, { 
+    logger.info(`Driver ${driverId} Stripe Connect account deauthorized`, {
       accountId: account.id,
       driverId
     })
@@ -590,15 +588,15 @@ const handleAccountDeauthorized = async (event) => {
     // Notify driver
     const socketService = require('./socketService')
     socketService.sendToUser(
-      driverId, 
-      'stripe:account:deauthorized', 
+      driverId,
+      'stripe:account:deauthorized',
       {
         accountId: account.id,
         message: 'Your Stripe Connect account has been deauthorized. Please re-onboard to continue receiving payouts.'
       }
     )
   } catch (error) {
-    logger.error('Error handling account.application.deauthorized webhook', { 
+    logger.error('Error handling account.application.deauthorized webhook', {
       error,
       eventId: event.id
     })
@@ -616,9 +614,9 @@ const handleChargeRefunded = async (event) => {
     const charge = event.data.object
     const paymentIntentId = charge.payment_intent
     const refundId = charge.refunded.data?.[0]?.id
-    
+
     if (!paymentIntentId) {
-      logger.warn('Charge refunded without payment_intent', { 
+      logger.warn('Charge refunded without payment_intent', {
         chargeId: charge.id
       })
       return
@@ -634,7 +632,7 @@ const handleChargeRefunded = async (event) => {
       await payment.update({
         status: 'refunded',
         refundedAt: new Date(),
-        refundId: refundId
+        refundId
       })
 
       // Update ride status if needed
@@ -655,14 +653,14 @@ const handleChargeRefunded = async (event) => {
         })
       }
 
-      logger.info(`Payment ${paymentIntentId} refunded`, { 
+      logger.info(`Payment ${paymentIntentId} refunded`, {
         chargeId: charge.id,
         refundId,
         amountRefunded: charge.amount_refunded
       })
     }
   } catch (error) {
-    logger.error('Error handling charge.refunded webhook', { 
+    logger.error('Error handling charge.refunded webhook', {
       error,
       eventId: event.id
     })
@@ -677,7 +675,7 @@ const handleChargeRefunded = async (event) => {
  */
 const processConnectWebhookEvent = async (event) => {
   try {
-    logger.info(`Processing Stripe Connect webhook event: ${event.type}`, { 
+    logger.info(`Processing Stripe Connect webhook event: ${event.type}`, {
       eventId: event.id
     })
 
@@ -685,28 +683,28 @@ const processConnectWebhookEvent = async (event) => {
       case 'account.updated':
         await handleAccountUpdated(event)
         break
-        
+
       case 'account.application.deauthorized':
         await handleAccountDeauthorized(event)
         break
-        
+
       case 'charge.refunded':
         await handleChargeRefunded(event)
         break
-        
+
       case 'payout.paid':
         logger.info(`Payout paid: ${event.data.object.id}`)
         break
-        
+
       case 'payout.failed':
         logger.info(`Payout failed: ${event.data.object.id}`)
         break
-        
+
       default:
         logger.debug(`Unhandled Stripe Connect webhook event type: ${event.type}`)
     }
   } catch (error) {
-    logger.error('Error processing Stripe Connect webhook event', { 
+    logger.error('Error processing Stripe Connect webhook event', {
       error,
       eventId: event.id,
       eventType: event.type
@@ -727,10 +725,10 @@ const calculateStripeFee = (amount, country = 'IE') => {
   // 2.9% + €0.25 for non-European cards
   // For simplicity, we'll use the European rate
   // In production, you'd detect the card origin
-  
+
   const percentageFee = 0.014 // 1.4%
   const fixedFee = 0.25 // €0.25
-  
+
   return (amount * percentageFee) + fixedFee
 }
 

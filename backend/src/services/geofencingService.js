@@ -1,4 +1,5 @@
-const { PricingZone, } = require('../models')
+const { logger } = require('./loggingService')
+const { PricingZone } = require('../models')
 const { sequelize } = require('../config/database')
 let redis
 try {
@@ -50,16 +51,16 @@ class GeofencingService {
       }
 
       const zone = zones[0] // Return highest priority zone
-      
+
       // Cache the result
       await redis.setex(cacheKey, 3600, JSON.stringify(zone))
       return zone
     } catch (error) {
       // Fallback to JavaScript implementation if PostGIS fails
-      logger.warn('PostGIS query failed, falling back to JavaScript implementation', { 
-        error, 
-        lat, 
-        lng 
+      logger.warn('PostGIS query failed, falling back to JavaScript implementation', {
+        error,
+        lat,
+        lng
       })
       return this._findZoneForPointFallback(lat, lng)
     }
@@ -98,7 +99,7 @@ class GeofencingService {
           }
         } catch (e) {
           // If we can't parse as GeoJSON, fallback to older format
-          logger.warn('Could not parse zone boundaries as GeoJSON', { 
+          logger.warn('Could not parse zone boundaries as GeoJSON', {
             error: e.message,
             zoneId: zone.id
           })
@@ -162,9 +163,12 @@ class GeofencingService {
       return parseFloat(result[0][0].distance) || 0
     } catch (error) {
       // Fallback to Haversine formula if PostGIS fails
-      logger.warn('PostGIS distance query failed, falling back to Haversine', { 
+      logger.warn('PostGIS distance query failed, falling back to Haversine', {
         error,
-        lat1, lng1, lat2, lng2
+        lat1,
+        lng1,
+        lat2,
+        lng2
       })
       return this._calculateDistanceFallback(lat1, lng1, lat2, lng2)
     }
@@ -181,10 +185,10 @@ class GeofencingService {
     const Δφ = (lat2 - lat1) * Math.PI / 180
     const Δλ = (lng2 - lng1) * Math.PI / 180
 
-    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+    const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
               Math.cos(φ1) * Math.cos(φ2) *
-              Math.sin(Δλ/2) * Math.sin(Δλ/2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))
+              Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 
     return R * c // Distance in meters
   }
@@ -295,18 +299,18 @@ class GeofencingService {
       // We'll use a two-step approach:
       // 1. First get a rough bounding box from the zone to reduce the number of drivers to check
       // 2. Then check each driver in that bounding box against the actual zone geometry
-      
+
       // Get zone bounding box ( envelope ) using PostGIS
       let zoneEnvelope = null
       try {
         const envelopeResult = await sequelize.query(
-          `SELECT ST_AsText(ST_Envelope(boundaries)) as envelope`,
+          'SELECT ST_AsText(ST_Envelope(boundaries)) as envelope',
           {
             where: { id: zoneId },
             type: sequelize.QueryType.SELECT
           }
         )
-        
+
         if (envelopeResult.length > 0 && envelopeResult[0][0].envelope) {
           const envelopeStr = envelopeResult[0][0].envelope
           // Parse POLYGON((lng lat, lng lat, ...)) to get bounds
@@ -315,7 +319,7 @@ class GeofencingService {
             const points = coordsMatch[1].split(',').map(pair => pair.trim().split(' '))
             const lats = points.map(p => parseFloat(p[1]))
             const lngs = points.map(p => parseFloat(p[0]))
-            
+
             zoneEnvelope = {
               minLat: Math.min(...lats),
               maxLat: Math.max(...lats),
@@ -325,7 +329,7 @@ class GeofencingService {
           }
         }
       } catch (error) {
-        logger.warn('Could not get zone envelope from PostGIS', { 
+        logger.warn('Could not get zone envelope from PostGIS', {
           error,
           zoneId
         })
@@ -335,24 +339,24 @@ class GeofencingService {
       // Get driver locations from Redis
       // Since we're storing individual driver locations, we need to scan them
       // In a production system, we might use Redis GEO commands for initial filtering
-      
+
       const driversInZone = []
-      
+
       // Get all driver location keys
       // Note: This could be expensive if there are many drivers
       // In production, you might want to use Redis GEO commands with the zone's bounding box
       const driverKeys = await redis.keys('driver:location:*')
-      
+
       for (const key of driverKeys) {
         try {
           const driverData = await redis.get(key)
           if (!driverData) continue
 
           const { lat, lng, driverId, timestamp, status } = JSON.parse(driverData)
-          
+
           // Only consider online drivers
           if (status !== 'online' && status !== 'available') continue
-          
+
           // Quick bounding box check if we have it
           if (zoneEnvelope) {
             if (lat < zoneEnvelope.minLat || lat > zoneEnvelope.maxLat ||
@@ -360,19 +364,19 @@ class GeofencingService {
               continue // Outside bounding box, skip detailed check
             }
           }
-          
+
           // Detailed point-in-zone check
           if (this._isPointInFallbackZone(zone, { lat, lng })) {
-            driversInZone.push({ 
-              driverId, 
-              lat, 
-              lng, 
+            driversInZone.push({
+              driverId,
+              lat,
+              lng,
               status,
               lastUpdated: timestamp
             })
           }
         } catch (error) {
-          logger.warn('Error processing driver location', { 
+          logger.warn('Error processing driver location', {
             error,
             key
           })
@@ -382,7 +386,7 @@ class GeofencingService {
 
       return driversInZone
     } catch (error) {
-      logger.error('Error getting drivers in zone', { 
+      logger.error('Error getting drivers in zone', {
         error,
         zoneId
       })
@@ -439,7 +443,7 @@ class GeofencingService {
       )
       availableDrivers = driversInZone.length
     } catch (error) {
-      logger.warn('Could not get drivers in zone for surge calculation', { 
+      logger.warn('Could not get drivers in zone for surge calculation', {
         error,
         lat,
         lng
@@ -472,7 +476,7 @@ class GeofencingService {
    */
   static _isPointInFallbackZone (zone, point) {
     if (!zone.boundaries) return false
-    
+
     try {
       // If boundaries is a GeoJSON-like object
       if (zone.boundaries.type === 'Polygon') {
@@ -492,7 +496,7 @@ class GeofencingService {
       // If we can't parse as GeoJSON, we can't do the check
       return false
     }
-    
+
     return false
   }
 
@@ -503,17 +507,10 @@ class GeofencingService {
   static _getAvailableDriversCountFallback () {
     // This would require scanning all driver locations in Redis
     // For now, returning a placeholder based on recent activity
-    try {
-      // Count drivers that have updated location in last 5 minutes
-      const fiveMinutesAgo = Date.now() - (5 * 60 * 1000)
-      let count = 0
-      
-      // This is still expensive, but better than nothing
-      // In production, we'd maintain a separate count or use a different approach
-      return 5 // Placeholder
-    } catch (error) {
-      return 1
-    }
+    // Count drivers that have updated location in last 5 minutes
+    // This is still expensive, but better than nothing
+    // In production, we'd maintain a separate count or use a different approach
+    return 5 // Placeholder
   }
 }
 

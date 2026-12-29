@@ -23,18 +23,23 @@ const startServer = async () => {
   try {
     // Probar la conexión a la base de datos
     await sequelize.authenticate()
-    logger.info('✅ Conexión a la base de datos establecida')
+    logger.info('✅ Conexión a la base de données établie')
     app.set('dbReady', true)
 
     // Opcional: sincronizar modelos (descomentar si es necesario)
     // await sequelize.sync({ alter: true })
 
-    const PORT = process.env.PORT || 5000
-    app.listen(PORT, () => {
-      logger.info(`🚀 Servidor iniciado en el puerto ${PORT}`)
+    const PORT = process.env.API_PORT || process.env.PORT || 3003
+    const server = app.listen(PORT, () => {
+      logger.info(`🚀 Serveur démarré sur le port ${PORT}`)
     })
+
+    // Initialisation de Socket.io
+    const { initSocket } = require('./socket/index')
+    initSocket(server)
+    logger.info('✅ Socket.io initialisé')
   } catch (error) {
-    logger.error('❌ Error al iniciar el servidor:', error)
+    logger.error('❌ Erreur lors du démarrage du serveur :', error)
     process.exit(1)
   }
 }

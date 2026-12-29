@@ -1,7 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const authController = require('../controllers/authController')
-const { authValidators, rideValidators } = require('../middleware/validation.middleware')
+const { authValidators } = require('../middleware/validation.middleware')
 const rateLimit = require('express-rate-limit')
 let authLimiter
 if (process.env.NODE_ENV === 'test') {

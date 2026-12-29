@@ -1,8 +1,8 @@
 // Driver Document Model - For driver verification
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const DriverDocument = sequelize.define('DriverDocument', {
   id: {
@@ -106,29 +106,29 @@ const DriverDocument = sequelize.define('DriverDocument', {
     { fields: ['status'] },
     { fields: ['expiresAt'] }
   ]
-});
+})
 
 // Instance methods
 DriverDocument.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Check if document is expired or expiring soon
 DriverDocument.prototype.isExpired = function () {
-  if (!this.expiresAt) return false;
-  return new Date() > this.expiresAt;
-};
+  if (!this.expiresAt) return false
+  return new Date() > this.expiresAt
+}
 
 DriverDocument.prototype.isExpiringSoon = function (days = 30) {
-  if (!this.expiresAt) return false;
-  const soon = new Date();
-  soon.setDate(soon.getDate() + days);
-  return new Date() > this.expiresAt || new Date() > soon;
-};
+  if (!this.expiresAt) return false
+  const soon = new Date()
+  soon.setDate(soon.getDate() + days)
+  return new Date() > this.expiresAt || new Date() > soon
+}
 
 // Associations (to be defined elsewhere)
 // DriverDocument.belongsTo(models.Driver, { foreignKey: 'driverId', onDelete: 'CASCADE' });
 // DriverDocument.belongsTo(models.User, { foreignKey: 'reviewedBy', as: 'reviewer' });
 
-module.exports = DriverDocument;
+module.exports = DriverDocument

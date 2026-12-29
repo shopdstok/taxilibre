@@ -44,9 +44,10 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      const newSocket = io(process.env.VITE_WS_URL || 'http://localhost:3003', {
+      const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:3003';
+      const newSocket = io(wsUrl, {
         auth: {
-          token: localStorage.getItem('taxilibre_token'),
+          token: localStorage.getItem('accessToken'),
           userId: user.id,
           role: 'passenger'
         }

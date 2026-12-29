@@ -1,8 +1,8 @@
 // Enhanced Pricing Zone Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const PricingZone = sequelize.define('PricingZone', {
   id: {
@@ -30,7 +30,7 @@ const PricingZone = sequelize.define('PricingZone', {
       // Custom validation could be added here
       isValidGeoJson: function (value) {
         // Basic validation - in production, use a proper GeoJSON validator
-        return typeof value === 'object' && value !== null;
+        return typeof value === 'object' && value !== null
       }
     }
   },
@@ -170,77 +170,77 @@ const PricingZone = sequelize.define('PricingZone', {
     // Spatial index for efficient geo queries
     { type: 'SPATIAL', fields: ['boundaries'] }
   ]
-});
+})
 
 // Instance methods
 PricingZone.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
+  const values = Object.assign({}, this.get())
   // Convert geometry to GeoJSON if needed
   if (this.boundaries) {
     // In a real implementation, you'd convert the geometry to GeoJSON
     // For now, we'll leave it as is or handle it in the service layer
   }
-  return values;
-};
+  return values
+}
 
 // Check if a point (latitude, longitude) is within this zone's boundaries
 // Note: This would typically be done in the service layer using PostGIS functions
 PricingZone.prototype.containsPoint = function (latitude, longitude) {
   // This is a placeholder - actual implementation would use PostGIS ST_Contains
   // or similar spatial function in the pricing service
-  return false; // To be implemented in service layer
-};
+  return false // To be implemented in service layer
+}
 
 // Check if pricing zone is active
 PricingZone.prototype.isActive = function () {
-  return this.status === 'ACTIVE';
-};
+  return this.status === 'ACTIVE'
+}
 
 // Get effective surge multiplier (base multiplier * peak hours multiplier if applicable)
 PricingZone.prototype.getEffectiveSurgeMultiplier = function () {
-  let effectiveMultiplier = parseFloat(this.surgeMultiplier);
-  
+  let effectiveMultiplier = parseFloat(this.surgeMultiplier)
+
   // Check if we're in peak hours
-  const now = new Date();
-  const dayOfWeek = now.getDay(); // 0-6 (Sunday-Saturday)
-  const currentTime = now.toTimeString().substring(0, 5); // "HH:mm"
-  
+  const now = new Date()
+  const dayOfWeek = now.getDay() // 0-6 (Sunday-Saturday)
+  const currentTime = now.toTimeString().substring(0, 5) // "HH:mm"
+
   if (this.peakHours && Array.isArray(this.peakHours)) {
     for (const peakPeriod of this.peakHours) {
       if (Array.isArray(peakPeriod.days) && peakPeriod.days.includes(dayOfWeek)) {
         if (currentTime >= peakPeriod.start && currentTime <= peakPeriod.end) {
-          effectiveMultiplier *= parseFloat(this.peakHoursMultiplier);
-          break;
+          effectiveMultiplier *= parseFloat(this.peakHoursMultiplier)
+          break
         }
       }
     }
   }
-  
-  return parseFloat(effectiveMultiplier.toFixed(2));
-};
+
+  return parseFloat(effectiveMultiplier.toFixed(2))
+}
 
 // Calculate fare for a trip within this zone
 PricingZone.prototype.calculateFare = function (distanceKm, durationMinutes, waitingMinutes = 0) {
-  let fare = this.baseFare;
-  
+  let fare = this.baseFare
+
   // Distance fare
-  fare += distanceKm * parseFloat(this.perKmRate);
-  
+  fare += distanceKm * parseFloat(this.perKmRate)
+
   // Time fare
-  fare += durationMinutes * parseFloat(this.perMinuteRate);
-  
+  fare += durationMinutes * parseFloat(this.perMinuteRate)
+
   // Waiting fare
-  fare += waitingMinutes * parseFloat(this.waitingFeePerMinute);
-  
+  fare += waitingMinutes * parseFloat(this.waitingFeePerMinute)
+
   // Apply surge pricing
-  fare *= this.getEffectiveSurgeMultiplier();
-  
+  fare *= this.getEffectiveSurgeMultiplier()
+
   // Apply minimum fare
   if (this.minimumFare && fare < this.minimumFare) {
-    fare = this.minimumFare;
+    fare = this.minimumFare
   }
-  
-  return parseFloat(fare.toFixed(2));
-};
 
-module.exports = PricingZone;
+  return parseFloat(fare.toFixed(2))
+}
+
+module.exports = PricingZone

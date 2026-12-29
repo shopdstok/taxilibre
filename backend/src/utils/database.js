@@ -3,7 +3,7 @@
  */
 
 const { sequelize } = require('../config/database')
-const { User, Driver, Vehicle } = require('../models')
+const { User } = require('../models')
 const bcrypt = require('bcryptjs')
 
 const initializeDatabase = async () => {

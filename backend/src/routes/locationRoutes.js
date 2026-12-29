@@ -1,7 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const locationController = require('../controllers/locationController')
-const { authenticateToken, requireDriver } = require('../middleware/authMiddleware')
+const { authenticateToken, requireDriver, requirePassenger } = require('../middleware/authMiddleware')
 
 /**
  * @route   GET /api/v1/location/address-from-coords
@@ -92,14 +92,14 @@ router.put('/passenger', authenticateToken, locationController.updatePassengerLo
  * @desc    Get nearby drivers
  * @access   Private
  */
-router.get('/nearby-drivers', authenticateToken, locationController.getNearbyDrivers)
+router.get('/nearby-drivers', authenticateToken, requirePassenger, locationController.getNearbyDrivers)
 
 /**
  * @route   POST /api/v1/location/matching-drivers
  * @desc    Get matching drivers for ride
  * @access   Private
  */
-router.post('/matching-drivers', authenticateToken, locationController.getMatchingDrivers)
+router.post('/matching-drivers', authenticateToken, requirePassenger, locationController.getMatchingDrivers)
 
 /**
  * @route   POST /api/v1/location/route

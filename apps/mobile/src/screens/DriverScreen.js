@@ -6,7 +6,6 @@ import { Card } from '../components/common';
 
 const DriverScreen = () => {
   const [isOnline, setIsOnline] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   return (
     <SafeAreaView style={styles.container}>

@@ -1,22 +1,11 @@
-const { Payment, Ride, PaymentStatus, PaymentMethod, Driver } = require('../models')
+const { Payment, Ride, User, PaymentStatus, Driver, RideStatus } = require('../models')
 const { sendSuccess, sendError } = require('../utils/response')
 const {
   stripe,
-  createPaymentIntent: createStripePaymentIntent,
-  confirmPaymentIntent,
-  retrievePaymentIntent,
-  createRefund: createStripeRefund,
-  constructWebhookEvent,
   createConnectAccount,
   getAccountLink,
   retrieveConnectAccount,
-  updateConnectAccount,
-  createConnectedPaymentIntent,
-  confirmConnectedPaymentIntent,
-  createPayout,
-  retrievePayout,
-  processConnectWebhookEvent,
-  calculateNetPayout
+  createPayout
 } = require('../services/stripe')
 const AppError = require('../middleware/errorMiddleware').AppError
 const { logger } = require('../services/loggingService')
@@ -26,15 +15,11 @@ const { sequelize } = require('../config/database')
  * Create payment intent for a ride (passenger pays to platform)
  */
 const createPaymentIntent = async (req, res, next) => {
-  logger.debug('Payment Controller: createPaymentIntent called', { 
-    reqBody: req.body, 
-    userId: req.userId 
-  })
   try {
-    const { rideId, amount } = req.body
+    const { rideId } = req.body
 
-    if (!rideId || !amount) {
-      throw new AppError('Ride ID and amount are required', 400, 'MISSING_FIELDS')
+    if (!rideId) {
+      throw new AppError('Ride ID is required', 400, 'MISSING_FIELDS')
     }
 
     // Verify ride exists and belongs to user
@@ -63,34 +48,40 @@ const createPaymentIntent = async (req, res, next) => {
       throw new AppError('Payment is already processed', 409, 'PAYMENT_ALREADY_PROCESSED')
     }
 
+    const amount = Number(existingPayment.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new AppError('Stored ride amount is invalid', 409, 'INVALID_PAYMENT_AMOUNT')
+    }
+
     // Create Stripe payment intent (passenger pays to our platform)
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(amount * 100), // Convert to cents
-      currency: 'eur',
-      payment_method_types: ['card'],
-      capture_method: 'automatic',
-      metadata: {
-        rideId,
-        platform: 'taxilibre',
-        passengerId: req.userId
-      },
-      automatic_payment_methods: {
-        enabled: true,
-        allow_redirects: 'never'
-      }
-    })
+    const paymentIntent = existingPayment.stripePaymentIntentId
+      ? await stripe.paymentIntents.retrieve(existingPayment.stripePaymentIntentId)
+      : await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100),
+        currency: existingPayment.currency.toLowerCase(),
+        payment_method_types: ['card'],
+        capture_method: 'automatic',
+        metadata: {
+          rideId,
+          platform: 'taxilibre',
+          passengerId: req.userId
+        },
+        automatic_payment_methods: {
+          enabled: true,
+          allow_redirects: 'never'
+        }
+      }, { idempotencyKey: `taxilibre:ride-payment:${rideId}` })
 
     // Update existing payment record with Stripe details
     await Payment.update(
       {
-        stripePaymentIntentId: paymentIntent.id,
-        amount: amount // Ensure amount matches
+        stripePaymentIntentId: paymentIntent.id
       },
-      { where: { rideId } }
+      { where: { rideId, status: PaymentStatus.PENDING } }
     )
 
     // Fetch the updated payment record
-    const updatedPayment = await Payment.findByPk(rideId)
+    const updatedPayment = await Payment.findOne({ where: { rideId } })
 
     sendSuccess(res, {
       payment: updatedPayment.toJSON(),
@@ -114,14 +105,6 @@ const confirmPayment = async (req, res, next) => {
       throw new AppError('Payment intent ID is required', 400, 'MISSING_PAYMENT_INTENT')
     }
 
-    // Retrieve payment intent from Stripe
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
-
-    if (paymentIntent.status !== 'succeeded') {
-      throw new AppError('Payment not successful', 400, 'PAYMENT_NOT_SUCCESSFUL')
-    }
-
-    // Find payment record
     const payment = await Payment.findOne({
       where: { stripePaymentIntentId: paymentIntentId }
     })
@@ -130,30 +113,23 @@ const confirmPayment = async (req, res, next) => {
       throw new AppError('Payment record not found', 404, 'PAYMENT_NOT_FOUND')
     }
 
-    // Update payment record
-    await payment.update({
-      status: PaymentStatus.CAPTURED,
-      stripeChargeId: paymentIntent.charges.data[0]?.id,
-      processedAt: new Date(),
-      failureReason: null
-    })
-
-    // Update ride status and process driver earnings
     const ride = await Ride.findByPk(payment.rideId)
-    if (ride) {
-      await ride.update({
-        status: RideStatus.COMPLETED,
-        paymentStatus: 'paid'
-      })
-
-      // Process driver earnings if ride has a driver
-      if (ride.driverId) {
-        await processDriverEarnings(ride, paymentIntent.amount / 100) // Convert from cents
-      }
+    if (!ride || ride.passengerId !== req.userId || req.userRole !== 'passenger') {
+      throw new AppError('Access denied', 403, 'ACCESS_DENIED')
     }
 
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+    if (paymentIntent.status !== 'succeeded') {
+      throw new AppError('Payment not successful', 400, 'PAYMENT_NOT_SUCCESSFUL')
+    }
+    if (paymentIntent.metadata?.rideId && paymentIntent.metadata.rideId !== ride.id) {
+      throw new AppError('Payment intent does not match this ride', 409, 'PAYMENT_RIDE_MISMATCH')
+    }
+
+    const updatedPayment = await captureSucceededPayment(paymentIntent)
+
     sendSuccess(res, {
-      payment: payment.toJSON(),
+      payment: updatedPayment.toJSON(),
       paymentIntent
     }, 'Payment confirmed successfully')
   } catch (error) {
@@ -166,22 +142,17 @@ const confirmPayment = async (req, res, next) => {
  * @param {Object} ride - Ride object
  * @param {number} amount - Amount paid by passenger (in currency units)
  */
-const processDriverEarnings = async (ride, amount) => {
+const processDriverEarnings = async (ride, driverEarnings, transaction) => {
   try {
     // Get the driver
-    const driver = await Driver.findByPk(ride.driverId)
+    const driver = await Driver.findByPk(ride.driverId, { transaction })
     if (!driver) {
-      logger.warn('Driver not found for earnings processing', { 
+      logger.warn('Driver not found for earnings processing', {
         rideId: ride.id,
         driverId: ride.driverId
       })
       return
     }
-
-    // Calculate platform commission (e.g., 20%)
-    const commissionRate = 0.20 // 20% platform fee
-    const platformFee = amount * commissionRate
-    const driverEarnings = amount - platformFee
 
     // Update driver's earnings and wallet balance
     await Driver.increment({
@@ -189,15 +160,14 @@ const processDriverEarnings = async (ride, amount) => {
       weeklyEarnings: driverEarnings,
       walletBalance: driverEarnings
     }, {
-      where: { id: ride.driverId }
+      where: { id: ride.driverId },
+      transaction
     })
 
     // Log the transaction
-    logger.info(`Driver earnings processed`, {
+    logger.info('Driver earnings processed', {
       rideId: ride.id,
       driverId: ride.driverId,
-      passengerAmount: amount,
-      platformFee,
       driverEarnings,
       newTotalEarnings: driver.totalEarnings + driverEarnings,
       newWeeklyEarnings: driver.weeklyEarnings + driverEarnings,
@@ -206,15 +176,52 @@ const processDriverEarnings = async (ride, amount) => {
 
     // TODO: Trigger automatic payout if driver has automatic payout enabled
     // For now, earnings accumulate in wallet until driver requests payout or scheduled payout runs
-
   } catch (error) {
-    logger.error('Error processing driver earnings', { 
+    logger.error('Error processing driver earnings', {
       error,
       rideId: ride.id,
       driverId: ride.driverId
     })
-    // Don't throw - we don't want to fail the passenger payment due to driver earnings processing
+    throw error
   }
+}
+
+const captureSucceededPayment = async (paymentIntent) => {
+  const payment = await Payment.findOne({ where: { stripePaymentIntentId: paymentIntent.id } })
+  if (!payment) throw new AppError('Payment record not found', 404, 'PAYMENT_NOT_FOUND')
+
+  const receivedAmount = Number(paymentIntent.amount_received ?? paymentIntent.amount)
+  const expectedAmount = Math.round(Number(payment.amount) * 100)
+  if (receivedAmount !== expectedAmount || (paymentIntent.currency && paymentIntent.currency.toUpperCase() !== payment.currency.toUpperCase())) {
+    throw new AppError('Payment amount or currency does not match the stored payment', 409, 'PAYMENT_AMOUNT_MISMATCH')
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    const lockedPayment = await Payment.findByPk(payment.id, { transaction, lock: transaction.LOCK.UPDATE })
+    if (lockedPayment.status === PaymentStatus.CAPTURED) return
+    if (lockedPayment.status !== PaymentStatus.PENDING) {
+      throw new AppError('Payment is not pending', 409, 'PAYMENT_NOT_PENDING')
+    }
+
+    const ride = await Ride.findByPk(lockedPayment.rideId, { transaction, lock: transaction.LOCK.UPDATE })
+    if (!ride || ride.status !== RideStatus.COMPLETED) {
+      throw new AppError('Ride is not ready for payment capture', 409, 'RIDE_NOT_COMPLETED')
+    }
+
+    await lockedPayment.update({
+      status: PaymentStatus.CAPTURED,
+      stripeChargeId: paymentIntent.latest_charge || paymentIntent.charges?.data?.[0]?.id || null,
+      processedAt: new Date(),
+      failureReason: null
+    }, { transaction })
+    await ride.update({ paymentStatus: 'paid' }, { transaction })
+
+    if (ride.driverId) {
+      await processDriverEarnings(ride, Number(lockedPayment.driverEarnings), transaction)
+    }
+  })
+
+  return Payment.findByPk(payment.id)
 }
 
 /**
@@ -246,7 +253,7 @@ const getPayment = async (req, res, next) => {
     }
 
     // Check if user has access to this payment
-    if (payment.ride.passengerId !== req.userId && req.userRole !== 'ADMIN') {
+    if (!payment.ride || (payment.ride.passengerId !== req.userId && payment.ride.driverId !== req.driverId && req.userRole !== 'admin')) {
       throw new AppError('Access denied', 403, 'ACCESS_DENIED')
     }
 
@@ -308,64 +315,72 @@ const getUserPayments = async (req, res, next) => {
 const createRefund = async (req, res, next) => {
   try {
     const { paymentId, reason, amount } = req.body
+    const idempotencyKey = req.get('Idempotency-Key')
 
-    if (!paymentId || !reason) {
-      throw new AppError('Payment ID and reason are required', 400, 'MISSING_FIELDS')
+    if (!paymentId || typeof reason !== 'string' || !reason.trim() || !idempotencyKey || idempotencyKey.length > 255) {
+      throw new AppError('Payment ID, reason, and a valid Idempotency-Key are required', 400, 'MISSING_FIELDS')
     }
 
-    const payment = await Payment.findByPk(paymentId)
-    if (!payment) {
-      throw new AppError('Payment not found', 404, 'PAYMENT_NOT_FOUND')
-    }
+    const result = await sequelize.transaction(async (transaction) => {
+      const payment = await Payment.findByPk(paymentId, { transaction, lock: transaction.LOCK.UPDATE })
+      if (!payment) throw new AppError('Payment not found', 404, 'PAYMENT_NOT_FOUND')
 
-    if (payment.status !== PaymentStatus.CAPTURED) {
-      throw new AppError('Payment must be captured to refund', 400, 'PAYMENT_NOT_CAPTURED')
-    }
-
-    if (!payment.canBeRefunded()) {
-      throw new AppError('Payment cannot be refunded', 400, 'PAYMENT_CANNOT_REFUND')
-    }
-
-    // Create refund in Stripe
-    const refund = await stripe.refunds.create({
-      payment_intent: payment.stripePaymentIntentId,
-      amount: amount ? Math.round(amount * 100) : undefined, // Convert to cents
-      reason: 'requested_by_customer',
-      metadata: {
-        paymentId,
-        reason,
-        platform: 'taxilibre'
+      const previousRefunds = await stripe.refunds.list({ payment_intent: payment.stripePaymentIntentId, limit: 100 })
+      let refund = previousRefunds.data.find(item => item.metadata?.idempotencyKey === idempotencyKey)
+      if (refund && (refund.metadata?.paymentId !== paymentId || (amount !== undefined && Number(refund.amount) !== Math.round(Number(amount) * 100)))) {
+        throw new AppError('Idempotency-Key was already used for a different refund', 409, 'IDEMPOTENCY_KEY_REUSED')
       }
+
+      const refundedBeforeCents = previousRefunds.data
+        .filter(item => item.status === 'succeeded')
+        .reduce((total, item) => total + item.amount, 0)
+      const refundableCents = Math.round(Number(payment.amount) * 100) - refundedBeforeCents
+      const requestedCents = amount === undefined ? refundableCents : Math.round(Number(amount) * 100)
+
+      if (!refund) {
+        if (payment.status !== PaymentStatus.CAPTURED || !Number.isFinite(requestedCents) || requestedCents <= 0 || requestedCents > refundableCents) {
+          throw new AppError('Refund amount exceeds the captured refundable balance', 409, 'INVALID_REFUND_AMOUNT')
+        }
+        refund = await stripe.refunds.create({
+          payment_intent: payment.stripePaymentIntentId,
+          amount: requestedCents,
+          reason: 'requested_by_customer',
+          metadata: { paymentId, reason: reason.trim().slice(0, 200), idempotencyKey, platform: 'taxilibre' }
+        }, { idempotencyKey })
+      }
+
+      const allRefunds = await stripe.refunds.list({ payment_intent: payment.stripePaymentIntentId, limit: 100 })
+      const refundedCents = allRefunds.data
+        .filter(item => item.status === 'succeeded')
+        .reduce((total, item) => total + item.amount, 0)
+      const storedRefundCents = Math.round(Number(payment.refundedAmount || 0) * 100)
+      const additionalRefundCents = Math.max(0, refundedCents - storedRefundCents)
+      const fullRefund = refundedCents >= Math.round(Number(payment.amount) * 100)
+
+      if (additionalRefundCents > 0) {
+        await payment.update({
+          refundedAmount: refundedCents / 100,
+          status: fullRefund ? PaymentStatus.REFUNDED : PaymentStatus.CAPTURED,
+          refundReason: reason.trim().slice(0, 255),
+          processedAt: new Date()
+        }, { transaction })
+
+        const ride = await Ride.findByPk(payment.rideId, { transaction, lock: transaction.LOCK.UPDATE })
+        if (ride) {
+          await ride.update({ paymentStatus: fullRefund ? 'refunded' : 'partially_refunded' }, { transaction })
+          if (ride.driverId && Number(payment.amount) > 0) {
+            const driverShare = additionalRefundCents / 100 * (Number(payment.driverEarnings) / Number(payment.amount))
+            await Driver.decrement({ walletBalance: driverShare }, { where: { id: ride.driverId }, transaction })
+          }
+        }
+      }
+
+      return { payment, refund }
     })
-
-    // Update payment record
-    await payment.update({
-      status: PaymentStatus.REFUNDED,
-      processedAt: new Date(),
-      failureReason: null
-    })
-
-    // Update ride status if needed
-    const ride = await Ride.findByPk(payment.rideId)
-    if (ride) {
-      await ride.update({
-        paymentStatus: 'refunded'
-      })
-    }
-
-    // If refunding driver earnings, deduct from driver wallet
-    if (ride && ride.driverId) {
-      const refundAmount = amount || (payment.amount / 100) // If amount not specified, refund full amount
-      await Driver.decrement({
-        walletBalance: refundAmount
-      }, {
-        where: { id: ride.driverId }
-      })
-    }
 
     sendSuccess(res, {
-      payment: payment.toJSON(),
-      refund
+      payment: result.payment.toJSON(),
+      refund: result.refund
     }, 'Refund created successfully')
   } catch (error) {
     next(error)
@@ -420,39 +435,7 @@ const handleStripeWebhook = async (req, res, next) => {
  * Handle payment succeeded webhook event
  */
 async function handlePaymentSucceeded (paymentIntent) {
-  try {
-    const payment = await Payment.findOne({
-      where: { stripePaymentIntentId: paymentIntent.id }
-    })
-
-    if (payment) {
-      await payment.update({
-        status: PaymentStatus.CAPTURED,
-        stripeChargeId: paymentIntent.charges.data[0]?.id,
-        processedAt: new Date(),
-        failureReason: null
-      })
-
-      // Update ride status and process driver earnings
-      const ride = await Ride.findByPk(payment.rideId)
-      if (ride) {
-        await ride.update({
-          status: RideStatus.COMPLETED,
-          paymentStatus: 'paid'
-        })
-
-        // Process driver earnings if ride has a driver
-        if (ride.driverId) {
-          await processDriverEarnings(ride, paymentIntent.amount / 100) // Convert from cents
-        }
-      }
-    }
-  } catch (error) {
-    logger.error('Error handling payment succeeded webhook', { 
-      error,
-      paymentIntentId: paymentIntent.id
-    })
-  }
+  await captureSucceededPayment(paymentIntent)
 }
 
 /**
@@ -480,7 +463,7 @@ async function handlePaymentFailed (paymentIntent) {
       }
     }
   } catch (error) {
-    logger.error('Error handling payment failed webhook', { 
+    logger.error('Error handling payment failed webhook', {
       error,
       paymentIntentId: paymentIntent.id
     })
@@ -512,7 +495,7 @@ async function handlePaymentCanceled (paymentIntent) {
       }
     }
   } catch (error) {
-    logger.error('Error handling payment canceled webhook', { 
+    logger.error('Error handling payment canceled webhook', {
       error,
       paymentIntentId: paymentIntent.id
     })
@@ -529,7 +512,7 @@ async function handlePaymentCanceled (paymentIntent) {
 const createDriverConnectAccount = async (req, res, next) => {
   try {
     const driverId = req.driverId
-    
+
     // Check if driver exists
     const driver = await Driver.findByPk(driverId)
     if (!driver) {
@@ -578,7 +561,7 @@ const createDriverConnectAccount = async (req, res, next) => {
       requiresAction: result.requiresAction
     }, 'Stripe Connect account created successfully', 201)
   } catch (error) {
-    logger.error('Error creating driver Connect account', { 
+    logger.error('Error creating driver Connect account', {
       error,
       driverId: req.driverId
     })
@@ -592,7 +575,7 @@ const createDriverConnectAccount = async (req, res, next) => {
 const getDriverConnectAccount = async (req, res, next) => {
   try {
     const driverId = req.driverId
-    
+
     // Get driver with their Connect account ID
     const driver = await Driver.findByPk(driverId)
     if (!driver) {
@@ -624,7 +607,7 @@ const getDriverConnectAccount = async (req, res, next) => {
 const getDriverOnboardingLink = async (req, res, next) => {
   try {
     const driverId = req.driverId
-    
+
     // Get driver
     const driver = await Driver.findByPk(driverId)
     if (!driver) {
@@ -697,7 +680,7 @@ const initiateDriverPayout = async (req, res, next) => {
       walletBalance: payoutAmount
     })
 
-    logger.info(`Driver payout initiated`, {
+    logger.info('Driver payout initiated', {
       driverId: driver.id,
       amount: payoutAmount,
       payoutId: payoutResult.payout.id
@@ -720,7 +703,7 @@ const initiateDriverPayout = async (req, res, next) => {
 const getDriverPayoutHistory = async (req, res, next) => {
   try {
     const driverId = req.driverId
-    
+
     // Get driver
     const driver = await Driver.findByPk(driverId)
     if (!driver) {
@@ -733,7 +716,7 @@ const getDriverPayoutHistory = async (req, res, next) => {
 
     // TODO: In a real implementation, you'd query Stripe for payouts connected to this account
     // For now, we'll return a placeholder
-    
+
     sendSuccess(res, {
       driverId: driver.id,
       stripeConnectId: driver.stripeConnectId,

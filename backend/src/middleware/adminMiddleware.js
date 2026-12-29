@@ -1,5 +1,5 @@
 const { User } = require('../models')
-const { successResponse, errorResponse, AppError } = require('../middleware/errorMiddleware')
+const { AppError } = require('../middleware/errorMiddleware')
 
 /**
  * Middleware pour vérifier si l'utilisateur est un admin autorisé

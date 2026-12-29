@@ -16,7 +16,7 @@ async function getSecrets () {
     cachedSecrets = JSON.parse(response.SecretString)
     return cachedSecrets
   } catch (error) {
-    console.error('Error fetching secrets:', error)
+    console.error('Error fetching secrets:', error.message)
     // Fallback to env vars for local development
     return {
       DB_HOST: process.env.DB_HOST,

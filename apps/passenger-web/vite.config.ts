@@ -9,7 +9,19 @@ const __dirname = dirname(__filename);
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'process.env': {},
+    'process.browser': true,
+  },
   base: '/',
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:3003', changeOrigin: true },
+      '/socket.io': { target: 'http://127.0.0.1:3003', changeOrigin: true, ws: true },
+    },
+  },
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),

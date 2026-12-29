@@ -1,10 +1,9 @@
 const { Sequelize } = require('sequelize')
 const pg = require('pg')
 const path = require('path')
-require('dotenv').config({
-  path: path.resolve(__dirname, '..', '..', '.env'),
-  override: false
-})
+const dotenv = require('dotenv')
+dotenv.config({ path: path.resolve(__dirname, '..', '..', '..', '.env'), override: false })
+dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env'), override: false })
 const { logger } = require('../services/loggingService')
 const { getStore } = require('../utils/asyncStorage')
 
@@ -22,8 +21,16 @@ const validateEnv = () => {
   }
 
   // Sinon on vérifie les variables individuelles
-  const requiredVars = ['DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME']
-  const missingVars = requiredVars.filter(varName => !process.env[varName])
+  const requiredVars = [
+    ['DB_USER', 'POSTGRES_USER'],
+    ['DB_PASSWORD', 'POSTGRES_PASSWORD'],
+    ['DB_HOST', 'POSTGRES_HOST'],
+    ['DB_PORT', 'POSTGRES_PORT'],
+    ['DB_NAME', 'POSTGRES_DB']
+  ]
+  const missingVars = requiredVars
+    .filter(names => !names.some(name => process.env[name]))
+    .map(names => names[0])
 
   if (missingVars.length > 0) {
     logger.error(`❌ Variables manquantes : ${missingVars.join(', ')}`)
@@ -37,9 +44,12 @@ const validateEnv = () => {
 // ─── Vérification du fichier .env ────────────────────────────────────────────
 const checkEnvFile = () => {
   const fs = require('fs')
-  const envPath = path.resolve(__dirname, '..', '..', '.env')
-  if (!fs.existsSync(envPath)) {
-    logger.warn(`⚠️  Fichier .env introuvable à ${envPath}`)
+  const envPaths = [
+    path.resolve(__dirname, '..', '..', '..', '.env'),
+    path.resolve(__dirname, '..', '..', '.env')
+  ]
+  if (!envPaths.some(envPath => fs.existsSync(envPath))) {
+    logger.warn('Fichier .env introuvable; configurez les variables d’environnement requises')
   }
 }
 
@@ -58,7 +68,11 @@ const getDatabaseUrl = () => {
   }
 
   // Priorité 2 : variables individuales
-  const { DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME } = process.env
+  const DB_USER = process.env.DB_USER || process.env.POSTGRES_USER
+  const DB_PASSWORD = process.env.DB_PASSWORD || process.env.POSTGRES_PASSWORD
+  const DB_HOST = process.env.DB_HOST || process.env.POSTGRES_HOST
+  const DB_PORT = process.env.DB_PORT || process.env.POSTGRES_PORT
+  const DB_NAME = process.env.DB_NAME || process.env.POSTGRES_DB
 
   if (!DB_USER || !DB_PASSWORD || !DB_HOST || !DB_PORT || !DB_NAME) {
     logger.error('❌ Impossible de construire DATABASE_URL : variables DB_* manquantes')
@@ -69,19 +83,18 @@ const getDatabaseUrl = () => {
 }
 
 // ─── Configuration SSL ────────────────────────────────────────────────────────
+const configuredDbHost = process.env.DB_HOST || process.env.POSTGRES_HOST || (() => {
+  try {
+    return new URL(process.env.DATABASE_URL).hostname
+  } catch {
+    return ''
+  }
+})()
+const isLocalDatabase = ['localhost', '127.0.0.1', '::1'].includes(configuredDbHost)
 const dialectOptions = isProduction
   ? {
-      // Check if we are connecting to a localhost or remote host
-      host: process.env.DB_HOST || '',
-      ssl:
-        process.env.DB_HOST === 'localhost' ||
-        process.env.DB_HOST === '127.0.0.1' ||
-        process.env.DB_HOST?.startsWith('::1')
-          ? false
-          : {
-              require: true,
-              rejectUnauthorized: false
-            },
+      host: configuredDbHost,
+      ssl: isLocalDatabase ? false : { require: true, rejectUnauthorized: true },
       connectTimeout: 10000
     }
   : {
@@ -166,7 +179,7 @@ const testConnection = async () => {
 // ─── Synchronisation des modèles ──────────────────────────────────────────────
 const syncModels = async (force = false) => {
   try {
-    await sequelize.sync({ force, alter: !force })
+    await sequelize.sync({ force })
     logger.info('✅ Modèles synchronisés')
     return true
   } catch (error) {

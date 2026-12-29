@@ -129,7 +129,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                       </p>
                       <p className="text-xs text-gray-600">{user?.email}</p>
                     </div>
-                    <div className="w-8 h-8 bg-blue-100 rounded-flex flex items-center justify-center" aria-hidden="true">
+                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center" aria-hidden="true">
                       <span className="text-blue-600 font-medium text-sm">
                         {user?.firstName?.[0]}{user?.lastName?.[0]}
                       </span>

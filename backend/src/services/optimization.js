@@ -168,7 +168,6 @@ class Throttler {
    * @returns {Function} Throttled function
    */
   static throttle (fn, limit, window) {
-    const lastExecuted = 0
     let history = []
 
     return function () {

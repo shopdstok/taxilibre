@@ -1,5 +1,3 @@
-const { VehicleType } = require('../models')
-
 /**
  * Price Estimation Service for calculating ride fares
  */

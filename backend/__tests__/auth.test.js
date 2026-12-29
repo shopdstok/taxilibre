@@ -1,8 +1,8 @@
 /**
  * Authentication API tests
  */
-const request = require('supertest');
-const app = require('../src/server');
+const request = require('supertest')
+const app = require('../src/server')
 
 describe('Authentication Endpoints', () => {
   // Test user registration
@@ -17,12 +17,12 @@ describe('Authentication Endpoints', () => {
           phone: '+1234567890',
           role: 'passenger'
         })
-        .expect(201);
+        .expect(201)
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.user).toHaveProperty('id');
-      expect(res.body.data.user.email).toBe('test@example.com');
-    });
+      expect(res.body.success).toBe(true)
+      expect(res.body.data.user).toHaveProperty('id')
+      expect(res.body.data.user.email).toBe('test@example.com')
+    })
 
     it('should return 400 for missing fields', async () => {
       const res = await request(app)
@@ -31,11 +31,11 @@ describe('Authentication Endpoints', () => {
           email: 'test@example.com'
           // missing password, name, etc.
         })
-        .expect(400);
+        .expect(400)
 
-      expect(res.body.success).toBe(false);
-    });
-  });
+      expect(res.body.success).toBe(false)
+    })
+  })
 
   // Test login
   describe('POST /api/v1/auth/login', () => {
@@ -47,12 +47,12 @@ describe('Authentication Endpoints', () => {
           email: 'test@example.com',
           password: 'securePassword123'
         })
-        .expect(200);
+        .expect(200)
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.data).toHaveProperty('accessToken');
-      expect(res.body.data).toHaveProperty('refreshToken');
-    });
+      expect(res.body.success).toBe(true)
+      expect(res.body.data).toHaveProperty('accessToken')
+      expect(res.body.data).toHaveProperty('refreshToken')
+    })
 
     it('should return 401 for invalid credentials', async () => {
       const res = await request(app)
@@ -61,11 +61,11 @@ describe('Authentication Endpoints', () => {
           email: 'wrong@example.com',
           password: 'wrongpassword'
         })
-        .expect(401);
+        .expect(401)
 
-      expect(res.body.success).toBe(false);
-    });
-  });
+      expect(res.body.success).toBe(false)
+    })
+  })
 
   // Test logout
   describe('POST /api/v1/auth/logout', () => {
@@ -76,23 +76,23 @@ describe('Authentication Endpoints', () => {
         .send({
           email: 'test@example.com',
           password: 'securePassword123'
-        });
+        })
 
-      const token = loginRes.body.data.accessToken;
+      const token = loginRes.body.data.accessToken
 
       const res = await request(app)
         .post('/api/v1/auth/logout')
         .set('Authorization', `Bearer ${token}`)
-        .expect(200);
+        .expect(200)
 
-      expect(res.body.success).toBe(true);
-    });
-  });
+      expect(res.body.success).toBe(true)
+    })
+  })
 
   // Test refresh token
   describe('POST /api/v1/auth/refresh-token', () => {
-    let accessToken;
-    let refreshToken;
+    let accessToken
+    let refreshToken
 
     beforeEach(async () => {
       // Login to get tokens
@@ -102,39 +102,39 @@ describe('Authentication Endpoints', () => {
           email: 'test@example.com',
           password: 'securePassword123'
         })
-        .expect(200);
+        .expect(200)
 
-      accessToken = loginRes.body.data.accessToken;
-      refreshToken = loginRes.body.data.refreshToken;
-    });
+      accessToken = loginRes.body.data.accessToken
+      refreshToken = loginRes.body.data.refreshToken
+    })
 
     it('should refresh access token using refresh token', async () => {
       const res = await request(app)
         .post('/api/v1/auth/refresh-token')
         .send({ refreshToken })
-        .expect(200);
+        .expect(200)
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.data).toHaveProperty('accessToken');
-      expect(res.body.data.accessToken).not.toEqual(accessToken);
-    });
+      expect(res.body.success).toBe(true)
+      expect(res.body.data).toHaveProperty('accessToken')
+      expect(res.body.data.accessToken).not.toEqual(accessToken)
+    })
 
     it('should return 401 for invalid refresh token', async () => {
       const res = await request(app)
         .post('/api/v1/auth/refresh-token')
         .send({ refreshToken: 'invalid-token' })
-        .expect(401);
+        .expect(401)
 
-      expect(res.body.success).toBe(false);
-    });
+      expect(res.body.success).toBe(false)
+    })
 
     it('should return 401 for missing refresh token', async () => {
       const res = await request(app)
         .post('/api/v1/auth/refresh-token')
         .send({})
-        .expect(400);
+        .expect(400)
 
-      expect(res.body.success).toBe(false);
-    });
-  });
-});
+      expect(res.body.success).toBe(false)
+    })
+  })
+})

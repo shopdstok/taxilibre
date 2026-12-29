@@ -29,7 +29,7 @@ if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
 }
 class QueryLogger { static logQuery (i) { logger.debug('Query', { model: i.constructor.name }) } }
 class PerformanceMonitor { static async measure (n, f) { const s = process.hrtime.bigint(); const r = await f(); const d = Number(process.hrtime.bigint() - s) / 1000000; logger.info(`Perf: ${n}`, { durationMs: d }); return r } }
-const requestLogger = (req, res, next) => { const s = process.hrtime.bigint(); logger.info('Incoming', { method: req.method, url: req.originalUrl }); res.on('finish', () => { logger.info('Outgoing', { method: req.method, url: req.originalUrl, statusCode: res.statusCode }) }); next() }
+const requestLogger = (req, res, next) => { logger.info('Incoming', { method: req.method, url: req.originalUrl }); res.on('finish', () => { logger.info('Outgoing', { method: req.method, url: req.originalUrl, statusCode: res.statusCode }) }); next() }
 const errorLogger = (err, req, res, next) => { logger.error('App error', { error: err.message }); next(err) }
 class BusinessEventLogger {
   static userRegistered (u) { logger.info('user_registered', { userId: u.id }) }

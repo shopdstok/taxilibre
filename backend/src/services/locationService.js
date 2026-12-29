@@ -23,7 +23,7 @@ class LocationService {
         origins: [`${origin.lat},${origin.lng}`],
         destinations: [`${destination.lat},${destination.lng}`],
         travelMode: 'DRIVING',
-        
+
         avoidHighways: false,
         avoidTolls: false
       })
@@ -162,9 +162,7 @@ class LocationService {
       if ((hour >= 7 && hour <= 9) || (hour >= 16 && hour <= 19)) {
         multiplier = 1.3
       }
-    }
-    // Weekend evenings (Friday 6PM - Sunday 12AM)
-    else if ((dayOfWeek === 5 && hour >= 18) || // Friday evening
+    } else if ((dayOfWeek === 5 && hour >= 18) || // Friday evening
              (dayOfWeek === 6) || // Saturday all day
              (dayOfWeek === 0 && hour < 12)) { // Sunday morning
       multiplier = 1.2
@@ -179,4 +177,3 @@ class LocationService {
 }
 
 module.exports = new LocationService()
-

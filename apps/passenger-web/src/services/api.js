@@ -2,7 +2,7 @@ import axios from 'axios';
 import createApiServices from 'shared/utils/apiClient';
 
 // Create axios instance
-const API_BASE_URL = import.meta.env?.VITE_API_URL || process.env?.VITE_API_URL || '/api';
+const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || '/api';
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 12000,
@@ -20,7 +20,7 @@ api.interceptors.request.use(
     }
 
     // Log request in development
-    if (import.meta.env?.MODE === 'development' || process.env?.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
     }
 
     return config;
@@ -45,7 +45,7 @@ const processQueue = (error, token = null) => {
 api.interceptors.response.use(
   (response) => {
     // Log response in development
-    if (import.meta.env?.MODE === 'development' || process.env?.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
     }
     return response;
   },
@@ -53,7 +53,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Log error in development
-    if (import.meta.env?.MODE === 'development' || process.env?.NODE_ENV === 'development') {
+    if (import.meta.env?.MODE === 'development') {
     }
 
     // Handle 401 errors with token refresh
@@ -79,12 +79,14 @@ api.interceptors.response.use(
         }
 
         const refreshResp = await axios.post(
-          `${API_BASE_URL}/api/v1/auth/refresh`,
+          `${API_BASE_URL}/v1/auth/refresh-token`,
           { refreshToken }
         );
 
-        const { accessToken } = refreshResp.data.data;
+        const { tokens } = refreshResp.data.data;
+        const { accessToken, refreshToken: rotatedRefreshToken } = tokens;
         localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('refreshToken', rotatedRefreshToken);
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
         processQueue(null, accessToken);

@@ -2,8 +2,6 @@
  * Request logging middleware
  */
 const requestLogger = (req, res, next) => {
-  const timestamp = new Date().toISOString()
-
   res.on('finish', () => {
   })
 

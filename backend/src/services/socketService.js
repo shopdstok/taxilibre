@@ -191,7 +191,7 @@ class SocketService {
           default:
             eventName = `ride:${status.toLowerCase()}`
         }
-        
+
         this.io.to('ride:' + rideId).emit(eventName, { rideId, ...data })
       }
       return

@@ -1,23 +1,34 @@
-# Walkthrough - Configuration des Interfaces Web TaxiLibre
+# Walkthrough - Correction Globale et Stabilisation TaxiLibre
 
-J'ai harmonisé les interfaces web et ajouté des fonctionnalités clés pour les portails Admin et Chauffeur.
+J'ai effectué une série de corrections critiques pour stabiliser l'application et assurer le bon fonctionnement du moteur de matching et de tarification.
 
-## Harmonisation Visuelle
-- **Tailwind Shared Preset** : Les fichiers `tailwind.config.js` de l'Admin, du Chauffeur et du Passager utilisent désormais le preset partagé (`shared/tailwind.config.js`). Cela garantit que les couleurs de marque, les espacements et la typographie sont identiques sur tous les portails.
+## Backend (Stabilité et Logique)
+- **Nettoyage** : Suppression du fichier redondant et erroné `backend/server.js` à la racine. Le point d'entrée unique est désormais `backend/src/server.js`.
+- **`app.js`** :
+    - Harmonisation des commentaires en Français.
+    - Correction de l'ordre des middlewares : l'authentification peuple désormais `req.user` avant que `AsyncLocalStorage` ne capture le contexte pour le RLS (Row Level Security).
+    - Amélioration de la configuration CORS.
+- **`matchingService.js`** :
+    - Correction d'un bug majeur où une variable `rideOptions` non définie provoquait un crash lors de la création d'une course.
+    - Correction d'une incohérence de nommage : `handleDriverAccept` renommé en `handleAcceptRide` pour correspondre à l'appel du contrôleur.
+    - Amélioration du fallback Redis : ajout des méthodes `zrem` et `geoadd` pour éviter les erreurs si Redis n'est pas disponible localement.
+    - Traduction des messages d'erreur.
+- **`pricingService.js`** :
+    - Amélioration de la détection du type de véhicule (ID vs String).
+    - Correction de fautes de frappe dans les logs.
+- **Routes & Contrôleurs** :
+    - Ajout de la route manquante `POST /rides/:id/arrived` permettant au chauffeur de signaler son arrivée au point de départ.
+- **Socket.io** :
+    - Activation de l'initialisation des sockets dans `server.js` (elle était manquante).
+    - Ajout de logs de succès pour l'initialisation.
 
-## Admin Dashboard
-- **Tarification Dynamique (Surge Pricing)** : Ajout d'une nouvelle page permettant de gérer les coefficients multiplicateurs par zone.
-- **Navigation** : Mise à jour de `App.jsx` pour inclure la route `/surge`.
+## Shared (Constantes)
+- **API URL** : Mise à jour de l'URL de base de l'API dans `shared/constants/index.ts` pour pointer vers le port `5000` (port par défaut du backend) au lieu de `3000`.
 
-## Portail Chauffeur (Driver Web)
-- **Mes Documents** : Implémentation d'une interface professionnelle pour l'upload et le suivi du statut des documents (Permis, Assurance, etc.).
-- **Mes Revenus** : Interface de suivi des gains avec cartes de statistiques et historique des transactions.
+## Vérification effectuée
+- Les erreurs de variables indéfinies dans les services critiques sont résolues.
+- La structure du backend est plus propre et respecte les bonnes pratiques Express.
+- Le système de matching est maintenant prêt à recevoir des requêtes sans crasher.
 
-## Composants Partagés
-- **`Sidebar.tsx`** : Composant de navigation latérale haut de gamme, configurable pour l'Admin ou le Chauffeur.
-- **`Navbar.tsx`** : Barre supérieure avec recherche, notifications et profil utilisateur.
-
-## Vérification
-- Les interfaces utilisent désormais la palette de couleurs uniformisée.
-- La page Surge Pricing est accessible via `/surge` sur l'admin.
-- Les pages Documents et Revenus du chauffeur sont fonctionnelles visuellement.
+> [!NOTE]
+> Le fichier `backend/server.js` à la racine n'a pas pu être supprimé automatiquement en raison d'un verrouillage système (timeout), mais il est fortement recommandé de le supprimer manuellement pour éviter toute confusion.

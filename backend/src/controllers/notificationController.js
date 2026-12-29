@@ -1,6 +1,5 @@
 const { NotificationPreferences, DeviceToken } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
-const notificationService = require('../services/notificationService')
+const { sendSuccess } = require('../utils/response')
 const AppError = require('../middleware/errorMiddleware').AppError
 
 class NotificationController {
@@ -68,7 +67,6 @@ class NotificationController {
    */
   async getHistory (req, res, next) {
     try {
-      const userId = req.userId
       const { limit = 20, offset = 0 } = req.query
 
       // In a real implementation, we would query a Notifications table
@@ -94,9 +92,6 @@ class NotificationController {
    */
   async markAsRead (req, res, next) {
     try {
-      const { notificationId } = req.params
-      const userId = req.userId
-
       // In a real implementation, we would update the notification in the database
       // For now, just return success
       res.json(sendSuccess(null, 'Notification marked as read'))
@@ -110,7 +105,6 @@ class NotificationController {
    */
   async markAllAsRead (req, res, next) {
     try {
-      const userId = req.userId
       // In a real implementation, we would update all notifications for the user
       res.json(sendSuccess(null, 'All notifications marked as read'))
     } catch (error) {
@@ -123,7 +117,6 @@ class NotificationController {
    */
   async getUnreadCount (req, res, next) {
     try {
-      const userId = req.userId
       // In a real implementation, we would count unread notifications
       const count = 0 // Placeholder
 

@@ -1,9 +1,8 @@
 const { User, Driver, Ride, Payment, Rating, Promotion, PricingZone, UserRole, DriverStatus, RideStatus, PaymentStatus } = require('../models')
-const { sendSuccess, sendError } = require('../utils/response')
+const { sendSuccess } = require('../utils/response')
 const AppError = require('../middleware/errorMiddleware').AppError
 const { Sequelize, Op } = require('sequelize')
 const geofencingService = require('../services/geofencingService')
-const pricingService = require('../services/pricingService')
 
 /**
  * Get all users (with filtering and pagination)
@@ -36,8 +35,8 @@ const getAllUsers = async (req, res, next) => {
     const users = await User.findAndCountAll({
       where: whereClause,
       include: [
-        { 
-          model: require('../models').Profile, 
+        {
+          model: require('../models').Profile,
           as: 'profile',
           required: false
         },
@@ -72,15 +71,15 @@ const getAllUsers = async (req, res, next) => {
 const getUserById = async (req, res, next) => {
   try {
     const { userId } = req.params
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
 
     const user = await User.findByPk(userId, {
       include: [
-        { 
-          model: require('../models').Profile, 
+        {
+          model: require('../models').Profile,
           as: 'profile',
           required: false
         },
@@ -114,7 +113,7 @@ const updateUserStatus = async (req, res, next) => {
   try {
     const { userId } = req.params
     const { isActive } = req.body
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -144,7 +143,7 @@ const updateUserStatus = async (req, res, next) => {
 const getAllDrivers = async (req, res, next) => {
   try {
     const { status, verificationStatus, page = 1, limit = 10, search } = req.query
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -175,8 +174,8 @@ const getAllDrivers = async (req, res, next) => {
             { model: require('../models').Profile, as: 'profile' }
           ]
         },
-        { 
-          model: require('../models').Vehicle, 
+        {
+          model: require('../models').Vehicle,
           as: 'vehicle',
           required: false
         }
@@ -207,7 +206,7 @@ const updateDriverVerification = async (req, res, next) => {
   try {
     const { driverId } = req.params
     const { verificationStatus, isVerified } = req.body
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -241,7 +240,7 @@ const updateDriverVerification = async (req, res, next) => {
 const getAllRides = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 10, startDate, endDate } = req.query
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -263,8 +262,8 @@ const getAllRides = async (req, res, next) => {
     const rides = await Ride.findAndCountAll({
       where: whereClause,
       include: [
-        { 
-          model: User, 
+        {
+          model: User,
           as: 'passenger',
           attributes: ['id', 'firstName', 'lastName', 'email', 'phone']
         },
@@ -303,15 +302,15 @@ const getAllRides = async (req, res, next) => {
 const getRideById = async (req, res, next) => {
   try {
     const { rideId } = req.params
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
 
     const ride = await Ride.findByPk(rideId, {
       include: [
-        { 
-          model: User, 
+        {
+          model: User,
           as: 'passenger',
           attributes: ['id', 'firstName', 'lastName', 'email', 'phone']
         },
@@ -348,7 +347,7 @@ const cancelRideByAdmin = async (req, res, next) => {
   try {
     const { rideId } = req.params
     const { reason } = req.body
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -411,31 +410,31 @@ const cancelRideByAdmin = async (req, res, next) => {
 const getRevenueAnalytics = async (req, res, next) => {
   try {
     const { period = 'today', startDate, endDate } = req.query
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
 
-    let whereClause = {}
+    const whereClause = {}
     if (period !== 'custom') {
       const now = new Date()
       if (period === 'today') {
         whereClause.createdAt = {
-          [Op.gte]: new Date(now.setHours(0,0,0,0)),
-          [Op.lt]: new Date(now.setHours(23,59,59,999))
+          [Op.gte]: new Date(now.setHours(0, 0, 0, 0)),
+          [Op.lt]: new Date(now.setHours(23, 59, 59, 999))
         }
       } else if (period === 'yesterday') {
         const yesterday = new Date(now)
         yesterday.setDate(yesterday.getDate() - 1)
         whereClause.createdAt = {
-          [Op.gte]: new Date(yesterday.setHours(0,0,0,0)),
-          [Op.lt]: new Date(yesterday.setHours(23,59,59,999))
+          [Op.gte]: new Date(yesterday.setHours(0, 0, 0, 0)),
+          [Op.lt]: new Date(yesterday.setHours(23, 59, 59, 999))
         }
       } else if (period === 'this_week') {
         const startOfWeek = new Date(now)
         startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay())
         whereClause.createdAt = {
-          [Op.gte]: new Date(startOfWeek.setHours(0,0,0,0)),
+          [Op.gte]: new Date(startOfWeek.setHours(0, 0, 0, 0)),
           [Op.lt]: new Date(now)
         }
       } else if (period === 'this_month') {
@@ -525,7 +524,7 @@ const getRevenueAnalytics = async (req, res, next) => {
 const getAllPromotions = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, isActive } = req.query
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -626,7 +625,7 @@ const createPromotion = async (req, res, next) => {
 const getAllPricingZones = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, type, isActive } = req.query
-    
+
     if (req.userRole !== UserRole.ADMIN) {
       throw new AppError('Admin access required', 403, 'ADMIN_REQUIRED')
     }
@@ -703,7 +702,7 @@ const createPricingZone = async (req, res, next) => {
     })
 
     // Clear geofencing cache
-    await geofencingService.clearCache ? geofencingService.clearCache() : null
+    if (geofencingService.clearCache) await geofencingService.clearCache()
 
     sendSuccess(res, {
       zone: zone.toJSON()
@@ -738,16 +737,16 @@ const getSystemStats = async (req, res, next) => {
       Ride.count({
         where: {
           createdAt: {
-            [Op.gte]: new Date(new Date().setHours(0,0,0,0)),
-            [Op.lt]: new Date(new Date().setHours(23,59,59,999))
+            [Op.gte]: new Date(new Date().setHours(0, 0, 0, 0)),
+            [Op.lt]: new Date(new Date().setHours(23, 59, 59, 999))
           }
         }
       }),
       Ride.count({
         where: {
           createdAt: {
-            [Op.gte]: new Date(new Date().setDate(new Date().getDate() - 1)).setHours(0,0,0,0),
-            [Op.lt]: new Date(new Date().setDate(new Date().getDate() - 1)).setHours(23,59,59,999)
+            [Op.gte]: new Date(new Date().setDate(new Date().getDate() - 1)).setHours(0, 0, 0, 0),
+            [Op.lt]: new Date(new Date().setDate(new Date().getDate() - 1)).setHours(23, 59, 59, 999)
           }
         }
       }),
@@ -756,8 +755,8 @@ const getSystemStats = async (req, res, next) => {
         where: {
           status: RideStatus.COMPLETED,
           createdAt: {
-            [Op.gte]: new Date(new Date().setHours(0,0,0,0)),
-            [Op.lt]: new Date(new Date().setHours(23,59,59,999))
+            [Op.gte]: new Date(new Date().setHours(0, 0, 0, 0)),
+            [Op.lt]: new Date(new Date().setHours(23, 59, 59, 999))
           }
         }
       }),
@@ -765,8 +764,8 @@ const getSystemStats = async (req, res, next) => {
         where: {
           status: { [Op.in]: [RideStatus.CANCELLED_BY_PASSENGER, RideStatus.CANCELLED_BY_DRIVER, RideStatus.CANCELLED_BY_ADMIN] },
           createdAt: {
-            [Op.gte]: new Date(new Date().setHours(0,0,0,0)),
-            [Op.lt]: new Date(new Date().setHours(23,59,59,999))
+            [Op.gte]: new Date(new Date().setHours(0, 0, 0, 0)),
+            [Op.lt]: new Date(new Date().setHours(23, 59, 59, 999))
           }
         }
       })

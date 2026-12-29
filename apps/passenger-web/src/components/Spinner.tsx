@@ -20,3 +20,4 @@ const Spinner = ({ size = 'md', className = '' }: SpinnerProps) => {
 };
 
 export { Spinner };
+export default Spinner;

@@ -95,7 +95,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ type, identifier }) =
                       return codes.join('');
                     });
                     if (i < 5) {
-                      (e.target as HTMLInputElement).nextElementSibling?.focus();
+                      ((e.target as HTMLInputElement).nextElementSibling as HTMLElement | null)?.focus();
                     }
                   } else {
                     setCode(prev => {
@@ -107,7 +107,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ type, identifier }) =
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Backspace' && !code[i] && i > 0) {
-                    (e.target as HTMLInputElement).previousElementSibling?.focus();
+                    ((e.target as HTMLInputElement).previousElementSibling as HTMLElement | null)?.focus();
                   }
                 }}
                 disabled={loading}

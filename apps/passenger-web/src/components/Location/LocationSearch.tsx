@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store';
 import axios from 'axios';
 
 interface LocationSearchProps {
@@ -21,8 +20,10 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsBoxRef = useRef<HTMLDivElement>(null);
-  const dispatch = useAppDispatch();
-  const { searchResults } = useAppSelector((state: any) => state.location);
+
+  // Note: searchResults was previously imported from a missing Redux store.
+  // We'll use local state for now.
+  const [searchResults, setSearchResults] = useState<any[]>([]);
 
   // Handle Escape key to close suggestions
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -94,7 +95,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
             params: {
               input,
               types: 'address',
-              key: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
+              key: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
               language: 'fr',
               components: 'country:fr'
             }

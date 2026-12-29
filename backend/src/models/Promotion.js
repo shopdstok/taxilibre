@@ -1,8 +1,8 @@
 // Enhanced Promotion Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize')
+const { sequelize } = require('../config/database')
 
 const Promotion = sequelize.define('Promotion', {
   id: {
@@ -178,93 +178,93 @@ const Promotion = sequelize.define('Promotion', {
     { fields: ['discountType'] },
     { fields: ['applicableTo'] }
   ]
-});
+})
 
 // Instance methods
 Promotion.prototype.toJSON = function () {
-  const values = Object.assign({}, this.get());
-  return values;
-};
+  const values = Object.assign({}, this.get())
+  return values
+}
 
 // Check if promotion is currently valid
 Promotion.prototype.isValid = function () {
-  const now = new Date();
+  const now = new Date()
   return this.status === 'ACTIVE' &&
          this.validFrom <= now &&
-         this.validUntil >= now;
-};
+         this.validUntil >= now
+}
 
 // Check if promotion can be applied to a specific ride
 Promotion.prototype.canApplyToRide = function (ride) {
-  if (!this.isValid()) return false;
-  
+  if (!this.isValid()) return false
+
   // Check usage limits
-  if (this.usageLimit && this.usageCount >= this.usageLimit) return false;
-  
+  if (this.usageLimit && this.usageCount >= this.usageLimit) return false
+
   // Check minimum fare
-  if (this.minimumFare && ride.totalFare < this.minimumFare) return false;
-  
+  if (this.minimumFare && ride.totalFare < this.minimumFare) return false
+
   // Check minimum distance
-  if (this.minimumDistance && ride.distance < this.minimumDistance) return false;
-  
+  if (this.minimumDistance && ride.distance < this.minimumDistance) return false
+
   // Check vehicle type restrictions
-  if (this.applicableVehicleTypes.length > 0 && 
+  if (this.applicableVehicleTypes.length > 0 &&
       !this.applicableVehicleTypes.includes(ride.vehicleType)) {
-    return false;
+    return false
   }
-  
+
   // Check day of week
-  const dayOfWeek = new Date().getDay(); // 0-6
-  if (this.applicableDays.length > 0 && 
+  const dayOfWeek = new Date().getDay() // 0-6
+  if (this.applicableDays.length > 0 &&
       !this.applicableDays.includes(dayOfWeek)) {
-    return false;
+    return false
   }
-  
+
   // Check time of day
-  const now = new Date();
-  const currentTime = now.toTimeString().substring(0, 8); // HH:MM:SS
-  
-  if (this.validFromTime && currentTime < this.validFromTime.toString()) return false;
-  if (this.validUntilTime && currentTime > this.validUntilTime.toString()) return false;
-  
-  return true;
-};
+  const now = new Date()
+  const currentTime = now.toTimeString().substring(0, 8) // HH:MM:SS
+
+  if (this.validFromTime && currentTime < this.validFromTime.toString()) return false
+  if (this.validUntilTime && currentTime > this.validUntilTime.toString()) return false
+
+  return true
+}
 
 // Calculate discount amount for a given fare
 Promotion.prototype.calculateDiscount = function (fare) {
-  if (!this.canApplyToRide({ totalFare: fare })) return 0;
-  
-  let discount = 0;
-  
+  if (!this.canApplyToRide({ totalFare: fare })) return 0
+
+  let discount = 0
+
   switch (this.discountType) {
     case 'PERCENTAGE':
-      discount = fare * (this.discountValue / 100);
+      discount = fare * (this.discountValue / 100)
       // Apply max discount cap if set
       if (this.maxDiscountAmount && discount > this.maxDiscountAmount) {
-        discount = this.maxDiscountAmount;
+        discount = this.maxDiscountAmount
       }
-      break;
-      
-  case 'FIXED_AMOUNT':
-      discount = Math.min(this.discountValue, fare); // Can't exceed fare
-      break;
-      
+      break
+
+    case 'FIXED_AMOUNT':
+      discount = Math.min(this.discountValue, fare) // Can't exceed fare
+      break
+
     case 'FREE_RIDE':
-      discount = fare; // Full fare discount
-      break;
+      discount = fare // Full fare discount
+      break
   }
-  
-  return parseFloat(discount.toFixed(2)); // Ensure 2 decimal places
-};
+
+  return parseFloat(discount.toFixed(2)) // Ensure 2 decimal places
+}
 
 // Increment usage count
 Promotion.prototype.incrementUsage = async function () {
-  this.usageCount += 1;
-  await this.save();
-};
+  this.usageCount += 1
+  await this.save()
+}
 
 // Associations (to be defined elsewhere)
 // Promotion.hasMany(models.Ride, { foreignKey: 'promoCode', sourceKey: 'code' });
 // Promotion.hasMany(models.PromotionUsage, { foreignKey: 'promotionId', onDelete: 'CASCADE' });
 
-module.exports = Promotion;
+module.exports = Promotion

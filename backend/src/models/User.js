@@ -1,10 +1,10 @@
 // Enhanced User Model - Matches Specifications
-'use strict';
+'use strict'
 
-const { DataTypes, Op } = require('sequelize');
-const { sequelize } = require('../config/database');
-const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
+const { DataTypes, Op } = require('sequelize')
+const { sequelize } = require('../config/database')
+const bcrypt = require('bcryptjs')
+const crypto = require('crypto')
 
 const User = sequelize.define('User', {
   id: {
@@ -23,7 +23,7 @@ const User = sequelize.define('User', {
     allowNull: true,
     unique: true,
     validate: {
-      is: /^\+?[\d\s\-\(\)]+$/
+      is: /^\+?[\d\s\-()]+$/
     }
   },
   passwordHash: {
@@ -73,57 +73,57 @@ const User = sequelize.define('User', {
     { fields: ['isVerified'] },
     { fields: ['isActive'] }
   ]
-});
+})
 
 // ─── toJSON : masquer les champs sensibles ────────────────────────────────────
 User.prototype.toJSON = function () {
-  const values = { ...this.get() };
+  const values = { ...this.get() }
 
-  delete values.passwordHash;
+  delete values.passwordHash
 
-  return values;
-};
+  return values
+}
 
 // ─── comparePassword ──────────────────────────────────────────────────────────
 User.prototype.comparePassword = async function (candidatePassword) {
-  if (!this.passwordHash) return false;
-  return await bcrypt.compare(candidatePassword, this.passwordHash);
-};
+  if (!this.passwordHash) return false
+  return await bcrypt.compare(candidatePassword, this.passwordHash)
+}
 
 // ─── generatePasswordResetToken ───────────────────────────────────────────────
 User.prototype.generatePasswordResetToken = function () {
-  const resetToken = crypto.randomBytes(32).toString('hex');
+  const resetToken = crypto.randomBytes(32).toString('hex')
   this.passwordResetToken = crypto
     .createHash('sha256')
     .update(resetToken)
-    .digest('hex');
-  this.passwordResetExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
-  return resetToken;
-};
+    .digest('hex')
+  this.passwordResetExpires = Date.now() + 10 * 60 * 1000 // 10 minutes
+  return resetToken
+}
 
 // ─── generateEmailVerificationToken ───────────────────────────────────────────
 User.prototype.generateEmailVerificationToken = function () {
-  return crypto.randomBytes(32).toString('hex');
-};
+  return crypto.randomBytes(32).toString('hex')
+}
 
 // ─── generatePhoneVerificationToken ───────────────────────────────────────────
 User.prototype.generatePhoneVerificationToken = function () {
-  return crypto.randomInt(100000, 999999).toString(); // 6-digit OTP
-};
+  return crypto.randomInt(100000, 999999).toString() // 6-digit OTP
+}
 
 // ─── Hook : hasher password avant création ────────────────────────────────────
 User.beforeCreate(async (user) => {
   if (user.passwordHash && !user.passwordHash.startsWith('$2b$')) {
-    user.passwordHash = await bcrypt.hash(user.passwordHash, 12);
+    user.passwordHash = await bcrypt.hash(user.passwordHash, 12)
   }
-});
+})
 
 // ─── Hook : hasher password avant mise à jour ─────────────────────────────────
 User.beforeUpdate(async (user) => {
   if (user.changed('passwordHash') && user.passwordHash && !user.passwordHash.startsWith('$2b$')) {
-    user.passwordHash = await bcrypt.hash(user.passwordHash, 12);
+    user.passwordHash = await bcrypt.hash(user.passwordHash, 12)
   }
-});
+})
 
 // Associations will be defined elsewhere (e.g., in index.js or model associations)
 // User.hasOne(models.Profile, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -135,4 +135,4 @@ User.beforeUpdate(async (user) => {
 // User.hasMany(models.Promotion, { foreignKey: 'createdBy', onDelete: 'SET NULL' });
 // User.hasMany(models.PricingZone, { foreignKey: 'createdBy', onDelete: 'SET NULL' });
 
-module.exports = User;
+module.exports = User
