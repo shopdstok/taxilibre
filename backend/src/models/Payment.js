@@ -32,7 +32,7 @@ const Payment = sequelize.define('Payment', {
     allowNull: false,
     defaultValue: 'EUR',
     validate: {
-      isIn: ['USD', 'EUR', 'GBP', 'CAD', 'AUD']
+      isIn: [['USD', 'EUR', 'GBP', 'CAD', 'AUD']]
     }
   },
   method: {
