@@ -1,0 +1,54 @@
+# Version control
+.git
+.gitignore
+
+# Dependencies (installed inside Docker images)
+node_modules
+**/node_modules
+
+# Build output (rebuilt inside Docker images)
+dist
+**/dist
+build
+**/build
+
+# Local env files — NEVER bake secrets into images
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Docker / local dev artifacts
+.dockerignore
+docker-compose.yml
+docker-compose.override.yml
+docker-compose.prod.yml
+*.log
+logs
+
+# Tests / tooling not needed at runtime
+**/__tests__
+**/*.test.js
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.js
+**/*.spec.ts
+playwright-report
+test-results
+coverage
+
+# Editors / OS
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+
+# Misc repo cruft
+trash
+orphaned.json
+pinokio.json
+.claude
+.windsurfrules
+AGENTS.md
+CLAUDE.md
+SPEC.md
