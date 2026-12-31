@@ -65,7 +65,10 @@ const authLimiter = rateLimit({
   max: 5, // limit each IP to 5 attempts per windowMs
   message: 'Too many login attempts from this IP, please try again after 5 minutes',
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  // Only failed attempts count toward the brute-force limit; successful
+  // logins, profile fetches and token refreshes must not lock the demo out.
+  skipSuccessfulRequests: true
 })
 
 // Sensitive endpoints limiter - 20 requests per hour
