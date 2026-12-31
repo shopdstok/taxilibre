@@ -13,7 +13,7 @@ const PaymentMethod = sequelize.define('PaymentMethod', {
     type: DataTypes.UUID,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'users',
       key: 'id'
     }
   },
@@ -47,7 +47,7 @@ const PaymentMethod = sequelize.define('PaymentMethod', {
     defaultValue: false
   }
 }, {
-  tableName: 'PaymentMethods',
+  tableName: 'payment_methods',
   timestamps: true,
   indexes: [
     {
