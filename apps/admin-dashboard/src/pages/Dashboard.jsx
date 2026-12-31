@@ -141,7 +141,7 @@ export default function Dashboard() {
                       <p className="font-semibold">Course #{ride.id}</p>
                       <p className="text-sm text-gray-600">{ride.status}</p>
                     </div>
-                    <p className="font-semibold">€{(ride.amount ?? 0).toFixed(2)}</p>
+                    <p className="font-semibold">€{Number(ride.amount ?? 0).toFixed(2)}</p>
                   </div>
                 ))}
               </div>

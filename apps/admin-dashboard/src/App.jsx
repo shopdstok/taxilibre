@@ -15,24 +15,16 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { useAuthStore } from './stores/authStore';
 
 function App() {
-  const { isLoading, checkAuth } = useAuthStore();
+  const { checkAuth } = useAuthStore();
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
 
-  // Afficher un loader pendant la vérification initiale de l'\''auth
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-ink-950 mx-auto" />
-          <p className="mt-4 text-gray-600 font-medium">Authentification en cours...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // NOTE: do not gate the whole tree on auth loading here. Unmounting the
+  // <Router> while the login mutation flips isLoading would remount it after
+  // the Login's navigate(), leaving the URL on /dashboard while the old route
+  // (/login) stays rendered. ProtectedRoute already shows its own loader.
   return (
     <Router>
       <Toaster position="top-center" />

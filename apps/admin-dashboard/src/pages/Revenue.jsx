@@ -121,7 +121,7 @@ export default function Revenue() {
                     cy="50%"
                     outerRadius={100}
                     dataKey="value"
-                    label={({ name, value }) => `${name}: €${value.toFixed(0)}`}
+                    label={({ name, value }) => `${name}: €${Number(value).toFixed(0)}`}
                   >
                     {pieData.map((_, idx) => (
                       <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />

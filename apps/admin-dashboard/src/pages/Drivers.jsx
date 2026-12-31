@@ -181,7 +181,7 @@ export default function Drivers() {
                         {driver.status?.charAt(0).toUpperCase() + driver.status?.slice(1) || 'N/A'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">⭐ {(driver.rating ?? 0).toFixed(1)}</td>
+                    <td className="px-6 py-4">⭐ {Number(driver.rating ?? 0).toFixed(1)}</td>
                     <td className="px-6 py-4">
                       {driver.documents?.length > 0 ? (
                         <span className="text-green-600">{driver.documents.length} téléchargé(s)</span>

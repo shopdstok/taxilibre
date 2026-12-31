@@ -131,7 +131,7 @@ export default function Rides() {
                       </span>
                     </td>
                     <td className="px-6 py-4 font-semibold">
-                      €{(ride.amount ?? 0).toFixed(2)}
+                      €{Number(ride.amount ?? 0).toFixed(2)}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600">
                       {ride.createdAt ? new Date(ride.createdAt).toLocaleDateString('fr-FR') : 'N/A'}
