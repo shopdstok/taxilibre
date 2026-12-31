@@ -65,7 +65,7 @@ const RefreshToken = sequelize.define('RefreshToken', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['userId'] },
+    { fields: ["user_id"] },
     { unique: true, fields: ['token'] }
   ]
 })

@@ -289,17 +289,17 @@ const Ride = sequelize.define('Ride', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['passengerId'] },
-    { fields: ['driverId'] },
+    { fields: ["passenger_id"] },
+    { fields: ["driver_id"] },
     { fields: ['status'] },
-    { fields: ['pickupLat', 'pickupLng'] },
-    { fields: ['dropoffLat', 'dropoffLng'] },
-    { fields: ['pickupZoneId'] },
-    { fields: ['dropoffZoneId'] },
-    { fields: ['vehicleType'] },
-    { fields: ['vehicleId'] },
-    { fields: ['requestedAt'] },
-    { fields: ['promoCode'] }
+    { fields: ["pickup_lat", "pickup_lng"] },
+    { fields: ["dropoff_lat", "dropoff_lng"] },
+    { fields: ["pickup_zone_id"] },
+    { fields: ["dropoff_zone_id"] },
+    { fields: ["vehicle_type"] },
+    { fields: ["vehicle_id"] },
+    { fields: ["requested_at"] },
+    { fields: ["promo_code"] }
   ]
 })
 

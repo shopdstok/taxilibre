@@ -166,12 +166,12 @@ const Driver = sequelize.define('Driver', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { unique: true, fields: ['userId'] },
+    { unique: true, fields: ["user_id"] },
     { fields: ['status'] },
-    { fields: ['currentLat', 'currentLng'], name: 'driver_location_idx' },
-    { fields: ['isVerified'] },
-    { fields: ['verificationStatus'] },
-    { fields: ['stripeConnectId'] }
+    { fields: ["current_lat", "current_lng"], name: 'driver_location_idx' },
+    { fields: ["is_verified"] },
+    { fields: ["verification_status"] },
+    { fields: ["stripe_connect_id"] }
   ]
 })
 

@@ -127,15 +127,15 @@ const Notification = sequelize.define('Notification', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['userId'] },
-    { fields: ['isRead'] },
+    { fields: ["user_id"] },
+    { fields: ["is_read"] },
     { fields: ['type'] },
     { fields: ['priority'] },
-    { fields: ['createdAt'] },
-    { fields: ['expiresAt'] },
-    { fields: ['rideId'] },
-    { fields: ['paymentId'] },
-    { fields: ['promotionId'] }
+    { fields: ["created_at"] },
+    { fields: ["expires_at"] },
+    { fields: ["ride_id"] },
+    { fields: ["payment_id"] },
+    { fields: ["promotion_id"] }
   ]
 })
 

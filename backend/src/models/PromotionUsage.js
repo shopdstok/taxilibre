@@ -78,10 +78,10 @@ const PromotionUsage = sequelize.define('PromotionUsage', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['promotionId'] },
-    { fields: ['userId'] },
-    { fields: ['rideId'] },
-    { fields: ['appliedAt'] }
+    { fields: ["promotion_id"] },
+    { fields: ["user_id"] },
+    { fields: ["ride_id"] },
+    { fields: ["applied_at"] }
   ]
 })
 

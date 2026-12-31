@@ -99,10 +99,10 @@ const DriverDocument = sequelize.define('DriverDocument', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['driverId'] },
+    { fields: ["driver_id"] },
     { fields: ['type'] },
     { fields: ['status'] },
-    { fields: ['expiresAt'] }
+    { fields: ["expires_at"] }
   ]
 })
 

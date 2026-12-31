@@ -172,9 +172,9 @@ const Promotion = sequelize.define('Promotion', {
   indexes: [
     { unique: true, fields: ['code'] },
     { fields: ['status'] },
-    { fields: ['validFrom', 'validUntil'] },
-    { fields: ['discountType'] },
-    { fields: ['applicableTo'] }
+    { fields: ["valid_from", "valid_until"] },
+    { fields: ["discount_type"] },
+    { fields: ["applicable_to"] }
   ]
 })
 

@@ -124,10 +124,10 @@ const Payment = sequelize.define('Payment', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { unique: true, fields: ['rideId'] },
+    { unique: true, fields: ["ride_id"] },
     { fields: ['status'] },
-    { fields: ['stripePaymentIntentId'] },
-    { fields: ['stripeChargeId'] },
+    { fields: ["stripe_payment_intent_id"] },
+    { fields: ["stripe_charge_id"] },
     { fields: ['currency'] }
   ]
 })

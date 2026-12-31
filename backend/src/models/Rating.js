@@ -190,14 +190,14 @@ const Rating = sequelize.define('Rating', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { unique: true, fields: ['rideId'] }, // One rating per ride
-    { fields: ['fromUserId'] },
-    { fields: ['toUserId'] },
+    { unique: true, fields: ["ride_id"] }, // One rating per ride
+    { fields: ["from_user_id"] },
+    { fields: ["to_user_id"] },
     { fields: ['score'] },
-    { fields: ['isComplaint'] },
-    { fields: ['complaintStatus'] },
-    { fields: ['isFlagged'] },
-    { fields: ['createdAt'] }
+    { fields: ["is_complaint"] },
+    { fields: ["complaint_status"] },
+    { fields: ["is_flagged"] },
+    { fields: ["created_at"] }
   ]
 })
 
