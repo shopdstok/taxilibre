@@ -26,7 +26,6 @@ export default defineConfig({
     alias: {
       '@': resolve(__dirname, './src'),
       'shared': resolve(__dirname, '../../shared'),
-      'axios': resolve(__dirname, './node_modules/axios')
     },
     modules: [
       resolve(__dirname, 'node_modules'),
