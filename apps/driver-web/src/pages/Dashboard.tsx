@@ -12,17 +12,18 @@ const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Tableau de bord</h1>
-          <p className="text-gray-500 mt-1">Bon retour, prêt pour une nouvelle course ?</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600 mb-1">Espace chauffeur</p>
+          <h1 className="font-display text-3xl font-black text-ink-950 tracking-tight">Tableau de bord</h1>
+          <p className="text-ink-500 mt-1">Bon retour — prêt pour une nouvelle course ?</p>
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="success" className="px-4 py-2 text-sm">
             En ligne
           </Badge>
-          <button className="bg-gray-900 text-white px-6 py-2 rounded-xl font-medium hover:bg-gray-800 transition">
+          <button className="bg-ink-950 text-white px-6 py-2.5 rounded-full font-semibold hover:bg-ink-800 transition active:scale-[0.98]">
             Passer hors ligne
           </button>
         </div>

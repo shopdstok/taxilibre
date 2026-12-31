@@ -79,12 +79,12 @@ export default function Rides() {
             placeholder="Rechercher par ID, passager ou chauffeur..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             <option value="all">Tous les statuts</option>
             {Object.entries(STATUS_LABELS).map(([key, label]) => (
@@ -100,9 +100,9 @@ export default function Rides() {
         </div>
 
         {/* Tableau */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-ink-50 border-b border-ink-950/8">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-semibold">ID</th>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Passager</th>
@@ -121,7 +121,7 @@ export default function Rides() {
                 </tr>
               ) : (
                 filteredRides.map((ride) => (
-                  <tr key={ride.id} className="border-b hover:bg-gray-50">
+                  <tr key={ride.id} className="border-b hover:bg-ink-50">
                     <td className="px-6 py-4 font-mono text-sm">#{ride.id}</td>
                     <td className="px-6 py-4">{ride.passengerName || 'N/A'}</td>
                     <td className="px-6 py-4">{ride.driverName || 'N/A'}</td>
@@ -149,7 +149,7 @@ export default function Rides() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-4 py-2 bg-white border rounded-lg disabled:opacity-50 hover:bg-gray-50"
+              className="px-4 py-2 bg-white border rounded-lg disabled:opacity-50 hover:bg-ink-50"
             >
               ← Précédent
             </button>
@@ -159,7 +159,7 @@ export default function Rides() {
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="px-4 py-2 bg-white border rounded-lg disabled:opacity-50 hover:bg-gray-50"
+              className="px-4 py-2 bg-white border rounded-lg disabled:opacity-50 hover:bg-ink-50"
             >
               Suivant →
             </button>

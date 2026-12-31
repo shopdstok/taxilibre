@@ -5,6 +5,9 @@ interface User {
   id: string
   email: string
   role: string
+  name?: string
+  phone?: string
+  avatar_url?: string
   // add other fields as needed
 }
 

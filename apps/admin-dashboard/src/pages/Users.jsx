@@ -83,9 +83,9 @@ export default function Users() {
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <input type="text" placeholder="Rechercher par nom ou email..." value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400" />
           <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400">
+            className="px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400">
             <option value="all">Tous les roles</option>
             <option value="passenger">Passager</option>
             <option value="driver">Chauffeur</option>
@@ -97,9 +97,9 @@ export default function Users() {
           </button>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-ink-50 border-b border-ink-950/8">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Nom</th>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Email</th>
@@ -115,7 +115,7 @@ export default function Users() {
                 </tr>
               ) : (
                 filtered.map((user) => (
-                  <tr key={user.id} className="border-b hover:bg-gray-50">
+                  <tr key={user.id} className="border-b hover:bg-ink-50">
                     <td className="px-6 py-4">{user.name || 'N/A'}</td>
                     <td className="px-6 py-4">{user.email || 'N/A'}</td>
                     <td className="px-6 py-4">

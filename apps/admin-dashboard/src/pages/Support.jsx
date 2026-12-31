@@ -87,12 +87,12 @@ export default function Support() {
             placeholder="Rechercher par ID, utilisateur ou sujet..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="px-4 py-2 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             <option value="all">Tous les statuts</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => (
@@ -108,9 +108,9 @@ export default function Support() {
         </div>
 
         {/* Tableau */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-ink-50 border-b border-ink-950/8">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-semibold">ID</th>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Utilisateur</th>
@@ -129,7 +129,7 @@ export default function Support() {
                 </tr>
               ) : (
                 filtered.map((ticket) => (
-                  <tr key={ticket.id} className="border-b hover:bg-gray-50">
+                  <tr key={ticket.id} className="border-b hover:bg-ink-50">
                     <td className="px-6 py-4 font-mono text-sm">#{ticket.id}</td>
                     <td className="px-6 py-4">{ticket.userName || 'N/A'}</td>
                     <td className="px-6 py-4">{ticket.subject || 'N/A'}</td>

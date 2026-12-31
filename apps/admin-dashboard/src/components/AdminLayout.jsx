@@ -94,7 +94,7 @@ export default function AdminLayout({ children }) {
             </span>
           </div>
         </header>
-        <div className="p-6 lg:p-8">{children}</div>
+        <div className="p-8 lg:p-12">{children}</div>
       </main>
     </div>
   );

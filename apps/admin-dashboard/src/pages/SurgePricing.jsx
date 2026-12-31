@@ -36,10 +36,10 @@ export default function SurgePricing() {
   return (
     <div className="">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Tarification Dynamique (Surge Pricing)</h1>
+        <h1 className="font-display text-3xl font-black text-ink-950 tracking-tight mb-6">Tarification Dynamique (Surge Pricing)</h1>
 
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <h2 className="text-xl font-semibold mb-4 text-ink-950">Ajouter une Zone</h2>
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6 mb-8">
+          <h2 className="font-display text-lg font-extrabold text-ink-950 tracking-tight mb-4 text-ink-950">Ajouter une Zone</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <input
               type="text"
@@ -62,7 +62,7 @@ export default function SurgePricing() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>

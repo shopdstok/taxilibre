@@ -67,23 +67,23 @@ export default function Dashboard() {
   return (
     <div className="">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold text-gray-900 mb-8">Tableau de bord</h1>
+        <h1 className="font-display text-3xl font-black text-ink-950 tracking-tight mb-8">Tableau de bord</h1>
 
         {/* Cartes statistiques */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
             <h3 className="text-gray-600 text-sm font-semibold">Utilisateurs</h3>
             <p className="text-3xl font-bold mt-2">{totalUsers.toLocaleString()}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
             <h3 className="text-gray-600 text-sm font-semibold">Chauffeurs</h3>
             <p className="text-3xl font-bold mt-2">{totalDrivers.toLocaleString()}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
             <h3 className="text-gray-600 text-sm font-semibold">Courses</h3>
             <p className="text-3xl font-bold mt-2">{totalRides.toLocaleString()}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
             <h3 className="text-gray-600 text-sm font-semibold">Revenus</h3>
             <p className="text-3xl font-bold mt-2">
               €{totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -94,8 +94,8 @@ export default function Dashboard() {
         {/* Deux colonnes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Approbations en attente */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-2xl font-semibold mb-4">Chauffeurs en attente</h2>
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
+            <h2 className="font-display text-xl font-extrabold text-ink-950 tracking-tight mb-4">Chauffeurs en attente</h2>
             {pendingApprovals.length === 0 ? (
               <p className="text-gray-500">Aucune approbation en attente</p>
             ) : (
@@ -129,8 +129,8 @@ export default function Dashboard() {
           </div>
 
           {/* Courses récentes */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-2xl font-semibold mb-4">Courses récentes</h2>
+          <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-6">
+            <h2 className="font-display text-xl font-extrabold text-ink-950 tracking-tight mb-4">Courses récentes</h2>
             {recentRides.length === 0 ? (
               <p className="text-gray-500">Aucune course récente</p>
             ) : (
