@@ -65,7 +65,7 @@ async function seed () {
         passwordHash: password,
         firstName: `Passenger${i}`,
         lastName: `${i}`,
-        phone: '+336000000',
+        phone: `+3360000${10 + i}`,
         role: 'passenger',
         isVerified: true
       }, { transaction })
@@ -86,7 +86,7 @@ async function seed () {
         passwordHash: driverPassword,
         firstName: `Driver${i}`,
         lastName: `${i}`,
-        phone: '+336000001',
+        phone: `+3370000${10 + i}`,
         role: 'driver',
         isVerified: true
       }, { transaction })
