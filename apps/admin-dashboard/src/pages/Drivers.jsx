@@ -7,58 +7,53 @@ export default function Drivers() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const { data: drivers = [], isLoading, isError, error } = useQuery(
-    'drivers',
-    adminAPI.getDrivers,
-    {
-      // On pourrait passer des filtres en paramètres, mais on filtre côté client
-    }
-  );
+  const { data: driversBody, isLoading, isError, error } = useQuery({
+    queryKey: ['drivers'],
+    queryFn: adminAPI.getDrivers,
+    // Les filtres sont appliqués côté client.
+  });
+
+  // L'intercepteur axios renvoie le corps { success, data: [...] }.
+  const drivers = Array.isArray(driversBody?.data) ? driversBody.data : [];
 
   // Mutation pour activer/désactiver un chauffeur
-  const updateStatusMutation = useMutation(
-    ({ driverId, status }) => adminAPI.updateDriverStatus(driverId, { status }),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('drivers');
-        queryClient.invalidateQueries('dashboard');
-      },
-      onError: (err) => {
-        alert(`Erreur lors de la mise à jour du statut : ${err.message}`);
-      }
-    }
-  );
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ driverId, status }) => adminAPI.updateDriverStatus(driverId, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => {
+      alert(`Erreur lors de la mise à jour du statut : ${err.message}`);
+    },
+  });
 
   // Mutation pour suspendre un chauffeur
-  const suspendMutation = useMutation(
-    ({ driverId, reason }) => adminAPI.suspendDriver(driverId, { reason }),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('drivers');
-        queryClient.invalidateQueries('dashboard');
-      },
-      onError: (err) => {
-        alert(`Erreur lors de la suspension : ${err.message}`);
-      }
-    }
-  );
+  const suspendMutation = useMutation({
+    mutationFn: ({ driverId, reason }) => adminAPI.suspendDriver(driverId, { reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => {
+      alert(`Erreur lors de la suspension : ${err.message}`);
+    },
+  });
 
   // Mutation pour supprimer un chauffeur (si l'API le permet)
-  const deleteMutation = useMutation(
-    (driverId) =>
+  const deleteMutation = useMutation({
+    mutationFn: (driverId) =>
       adminAPI.deleteDriver
         ? adminAPI.deleteDriver(driverId)
-        : Promise.reject(new Error('La suppression n\'est pas implémentée')),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('drivers');
-        queryClient.invalidateQueries('dashboard');
-      },
-      onError: (err) => {
-        alert(`Erreur lors de la suppression : ${err.message}`);
-      }
-    }
-  );
+        : Promise.reject(new Error("La suppression n'est pas implémentée")),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => {
+      alert(`Erreur lors de la suppression : ${err.message}`);
+    },
+  });
 
   if (isLoading) {
     return (

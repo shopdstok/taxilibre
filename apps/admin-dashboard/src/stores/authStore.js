@@ -12,7 +12,8 @@ export const useAuthStore = create((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await authAPI.login({ email, password });
-      const { user, tokens } = response.data.data;
+      // The axios response interceptor already unwraps to the body.
+      const { user, tokens } = response.data;
 
       localStorage.setItem('accessToken', tokens.accessToken);
       localStorage.setItem('refreshToken', tokens.refreshToken);
@@ -46,7 +47,8 @@ export const useAuthStore = create((set, get) => ({
     }
     try {
       const response = await authAPI.getProfile();
-      set({ user: response.data.data?.user || response.data.data, isAuthenticated: true, isLoading: false });
+      const payload = response.data;
+      set({ user: payload?.user || payload, isAuthenticated: true, isLoading: false });
       return true;
     } catch {
       localStorage.removeItem('accessToken');

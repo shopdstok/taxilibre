@@ -27,7 +27,7 @@ export default function SurgePricing() {
     },
     onSuccess: () => {
       toast.success('Multiplicateur mis à jour');
-      queryClient.invalidateQueries(['surge-zones']);
+      queryClient.invalidateQueries({ queryKey: ['surge-zones'] });
     },
   });
 

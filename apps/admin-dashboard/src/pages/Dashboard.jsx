@@ -62,7 +62,7 @@ export default function Dashboard() {
     totalRevenue = 0,
     pendingApprovals = [],
     recentRides = [],
-  } = data || {};
+  } = data?.data || {};
 
   return (
     <div className="">

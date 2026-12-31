@@ -134,7 +134,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const verifyToken = async () => {
     try {
-      const response = await api.get('/v1/auth/profile');
+      const response = await api.get('/api/v1/auth/profile');
       if (response.data.success) {
         dispatch({
           type: 'LOGIN_SUCCESS',
@@ -153,7 +153,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     dispatch({ type: 'LOGIN_START' });
 
     try {
-      const response = await api.post('/v1/auth/login', { email, password });
+      const response = await api.post('/api/v1/auth/login', { email, password });
 
       if (response.data.success) {
         const { user, tokens } = response.data.data;
@@ -186,7 +186,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     dispatch({ type: 'REGISTER_START' });
 
     try {
-      const response = await api.post('/v1/auth/register', userData);
+      const response = await api.post('/api/v1/auth/register', userData);
 
       if (response.data.success) {
         const { user, tokens } = response.data.data;
@@ -224,7 +224,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const updateProfile = async (profileData: any) => {
     try {
-      const response = await api.put('/v1/users/profile', profileData);
+      const response = await api.put('/api/v1/users/profile', profileData);
 
       if (response.data.success) {
         dispatch({

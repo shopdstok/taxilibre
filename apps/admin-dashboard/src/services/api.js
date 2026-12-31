@@ -24,7 +24,8 @@ api.interceptors.request.use(
 
 // Intercepteur réponse : refresh 401
 api.interceptors.response.use(
-  (response) => response,
+  // Unwrap one layer: callers receive the response body ({ success, data }).
+  (response) => response.data,
   async (error) => {
     const original = error.config;
     if (error.response?.status === 401 && !original._retry) {
