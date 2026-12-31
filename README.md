@@ -32,5 +32,21 @@ Vous pouvez utiliser les configurations "Run" de l'IDE (Android Studio / Intelli
 - `backend` : API REST & WebSocket (Express/Sequelize).
 - `shared` : Constantes, types et thèmes CSS partagés.
 
+## Déploiement production
+
+Pour publier la plateforme (web + backend + mobile Android/iOS/iPadOS), voir
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. Résumé :
+
+```bash
+cp .env.example .env
+cp .env.production.example .env.production   # remplir les secrets
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+Les 3 apps web sont buildées en images nginx autonomes, le backend expose
+`/api/*` et `/socket.io/*` via une gateway TLS par sous-domaine, et les apps
+mobiles se publient via EAS Build (`eas build --profile passenger-production`
+/ `driver-production`).
+
 ## Notes sur Tailwind CSS v4
 Les applications web utilisent Tailwind CSS v4. Le thème est défini dans `shared/theme.css` et importé dans chaque `index.css`.
