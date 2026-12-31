@@ -99,8 +99,6 @@ const Vehicle = sequelize.define('Vehicle', {
   tableName: 'vehicles',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { unique: true, fields: ['licensePlate'] },
     { fields: ['driverId'] },

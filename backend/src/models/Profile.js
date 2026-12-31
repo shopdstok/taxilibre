@@ -95,8 +95,6 @@ const Profile = sequelize.define('Profile', {
   tableName: 'profiles',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { fields: ['userId'] },
     { fields: ['language'] },

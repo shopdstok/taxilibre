@@ -123,8 +123,6 @@ const Payment = sequelize.define('Payment', {
   tableName: 'payments',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { unique: true, fields: ['rideId'] },
     { fields: ['status'] },

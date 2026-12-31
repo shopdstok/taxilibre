@@ -288,8 +288,6 @@ const Ride = sequelize.define('Ride', {
   tableName: 'rides',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { fields: ['passengerId'] },
     { fields: ['driverId'] },

@@ -77,8 +77,6 @@ const PromotionUsage = sequelize.define('PromotionUsage', {
   tableName: 'promotion_usages',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { fields: ['promotionId'] },
     { fields: ['userId'] },

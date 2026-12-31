@@ -189,8 +189,6 @@ const Rating = sequelize.define('Rating', {
   tableName: 'ratings',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { unique: true, fields: ['rideId'] }, // One rating per ride
     { fields: ['fromUserId'] },

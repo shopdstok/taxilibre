@@ -15,6 +15,9 @@ async function migrate () {
     // Import de la configuration de la base de données
     ({ sequelize } = require('../config/database'))
 
+    // Enregistrer tous les modèles pour que sync() crée les tables
+    require('../models')
+
     // Test de la connexion
     console.log('[MIGRATION] Testing database connection...')
     await sequelize.authenticate()

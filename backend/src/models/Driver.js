@@ -165,8 +165,6 @@ const Driver = sequelize.define('Driver', {
   tableName: 'drivers',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { unique: true, fields: ['userId'] },
     { fields: ['status'] },

@@ -162,8 +162,6 @@ const PricingZone = sequelize.define('PricingZone', {
   tableName: 'pricing_zones',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { fields: ['status'] },
     { fields: ['priority'] },

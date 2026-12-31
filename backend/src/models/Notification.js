@@ -126,8 +126,6 @@ const Notification = sequelize.define('Notification', {
   tableName: 'notifications',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { fields: ['userId'] },
     { fields: ['isRead'] },

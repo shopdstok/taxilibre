@@ -169,8 +169,6 @@ const Promotion = sequelize.define('Promotion', {
   tableName: 'promotions',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
   indexes: [
     { unique: true, fields: ['code'] },
     { fields: ['status'] },
