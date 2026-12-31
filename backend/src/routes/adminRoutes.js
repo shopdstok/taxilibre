@@ -2,9 +2,48 @@ const express = require('express')
 const router = express.Router()
 const { authenticateToken } = require('../middleware/authMiddleware')
 const { checkAdmin } = require('../middleware/adminMiddleware')
-const { User, Driver, Ride, Payment } = require('../models')
+const { User, Driver, Ride, Payment, Profile } = require('../models')
 const { Op } = require('sequelize')
 const { AppError } = require('../middleware/errorMiddleware')
+
+// The schema stores display names in profiles (which may be empty for seeded
+// accounts). Build a stable label, falling back to the email local part.
+const displayName = (user) => {
+  if (!user) return undefined
+  const profile = user.profile || user.Profile
+  const first = profile?.firstName || profile?.first_name
+  const last = profile?.lastName || profile?.last_name
+  const full = [first, last].filter(Boolean).join(' ').trim()
+  if (full) return full
+  if (user.email) return user.email.split('@')[0]
+  return undefined
+}
+
+// Shared includes for a ride: passenger is a User (alias "passenger"),
+// while "driver" is the Driver model which itself belongs to a User.
+const rideIncludes = [
+  {
+    model: User,
+    as: 'passenger',
+    attributes: ['id', 'email', 'phone'],
+    include: [{ model: Profile, as: 'profile' }]
+  },
+  {
+    model: Driver,
+    as: 'driver',
+    attributes: ['id', 'userId'],
+    include: [{
+      model: User,
+      attributes: ['id', 'email', 'phone'],
+      include: [{ model: Profile, as: 'profile' }]
+    }]
+  }
+]
+
+const rideDriverUser = (ride) => {
+  const driver = ride?.driver
+  return driver?.User || driver?.user || null
+}
 
 // ============================================================
 //  PROTECTION: TOUTES les routes admin utilisent checkAdmin
@@ -32,28 +71,27 @@ router.get('/dashboard', async (req, res, next) => {
     const recentRidesRaw = await Ride.findAll({
       limit: 10,
       order: [['createdAt', 'DESC']],
-      include: [
-        { model: User, as: 'passenger', attributes: ['id', 'name'] },
-        { model: User, as: 'driver', attributes: ['id', 'name'] }
-      ]
+      include: rideIncludes
     })
     const recentRides = recentRidesRaw.map(r => ({
       id: r.id,
       status: r.status,
-      amount: r.price,
-      passengerName: r.passenger?.name,
-      driverName: r.driver?.name,
+      amount: r.totalFare ?? r.total_fare ?? r.price,
+      passengerName: displayName(r.passenger),
+      driverName: displayName(rideDriverUser(r)),
       createdAt: r.createdAt
     }))
 
     // Chauffeurs en attente
     const pendingRaw = await Driver.findAll({
-      where: { verificationStatus: 'pending' },
-      include: [{ model: User, attributes: ['id', 'name', 'email'] }],
+      where: { verificationStatus: 'PENDING' },
+      include: [{ model: User, include: [{ model: Profile, as: 'profile' }] }],
       limit: 20
     })
     const pendingApprovals = pendingRaw.map(d => ({
-      id: d.id, name: d.User?.name, email: d.User?.email
+      id: d.id,
+      name: displayName(d.User),
+      email: d.User?.email
     }))
 
     res.json({
@@ -89,23 +127,41 @@ router.get('/drivers', async (req, res, next) => {
 
     if (search) {
       where[Op.or] = [
-        { '$User.name$': { [Op.like]: `%${search}%` } },
         { '$User.email$': { [Op.like]: `%${search}%` } },
-        { '$User.phone$': { [Op.like]: `%${search}%` } }
+        { '$User.phone$': { [Op.like]: `%${search}%` } },
+        { '$User.profile.first_name$': { [Op.like]: `%${search}%` } },
+        { '$User.profile.last_name$': { [Op.like]: `%${search}%` } }
       ]
     }
 
     const { count, rows } = await Driver.findAndCountAll({
       where,
-      include: [{ model: User, attributes: ['id', 'name', 'email', 'phone', 'isActive'] }],
+      include: [{ model: User, include: [{ model: Profile, as: 'profile' }] }],
       offset,
       limit: parseInt(limit),
       order: [['createdAt', 'DESC']]
     })
 
+    const data = rows.map((d) => {
+      const user = d.User || d.user || null
+      return {
+        id: d.id,
+        userId: d.userId,
+        name: displayName(user),
+        email: user?.email,
+        phone: user?.phone,
+        isActive: user?.isActive,
+        status: d.status,
+        verificationStatus: d.verificationStatus,
+        rating: d.rating,
+        totalRides: d.totalRides,
+        createdAt: d.createdAt
+      }
+    })
+
     res.json({
       success: true,
-      data: rows,
+      data,
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
@@ -119,7 +175,7 @@ router.get('/drivers', async (req, res, next) => {
 router.get('/drivers/:id', async (req, res, next) => {
   try {
     const driver = await Driver.findByPk(req.params.id, {
-      include: [{ model: User, attributes: ['id', 'name', 'email', 'phone', 'isActive'] }]
+      include: [{ model: User, include: [{ model: Profile, as: 'profile' }] }]
     })
     if (!driver) throw new AppError('Driver not found', 404)
     res.json({ success: true, data: driver })
@@ -183,17 +239,14 @@ router.get('/rides', async (req, res, next) => {
       offset,
       limit: parseInt(limit),
       order: [['createdAt', 'DESC']],
-      include: [
-        { model: User, as: 'passenger', attributes: ['id', 'name'] },
-        { model: User, as: 'driver', attributes: ['id', 'name'] }
-      ]
+      include: rideIncludes
     })
     const data = rows.map(r => ({
       id: r.id,
       status: r.status,
-      amount: r.price,
-      passengerName: r.passenger?.name,
-      driverName: r.driver?.name,
+      amount: r.totalFare ?? r.total_fare ?? r.price,
+      passengerName: displayName(r.passenger),
+      driverName: displayName(rideDriverUser(r)),
       pickupAddress: r.pickupAddress,
       dropoffAddress: r.dropoffAddress,
       createdAt: r.createdAt,
@@ -206,10 +259,7 @@ router.get('/rides', async (req, res, next) => {
 router.get('/rides/:id', async (req, res, next) => {
   try {
     const ride = await Ride.findByPk(req.params.id, {
-      include: [
-        { model: User, as: 'passenger', attributes: ['id', 'name', 'email'] },
-        { model: User, as: 'driver', attributes: ['id', 'name', 'email'] }
-      ]
+      include: rideIncludes
     })
     if (!ride) throw new AppError('Ride not found', 404)
     res.json({ success: true, data: ride })
@@ -346,32 +396,29 @@ router.get('/revenue', async (req, res, next) => {
 // ============================================================
 router.get('/support', async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, status } = req.query
+    const { page = 1, limit = 20 } = req.query
     const offset = (parseInt(page) - 1) * parseInt(limit)
-    const where = {}
 
-    if (status && status !== 'all') {
-      where.status = status
-    }
+    // Support tickets are derived from cancelled rides (simplified schema).
+    // Ride statuses are uppercase enum labels.
+    const cancelledStatuses = [
+      'CANCELLED_BY_PASSENGER',
+      'CANCELLED_BY_DRIVER',
+      'CANCELLED_BY_SYSTEM',
+      'CANCELLED_BY_ADMIN'
+    ]
 
-    // Support tickets = rides annulees + drivers suspended (a titre d'exemple)
     const { count, rows } = await Ride.findAndCountAll({
-      where: {
-        status: 'cancelled',
-        ...where
-      },
+      where: { status: { [Op.in]: cancelledStatuses } },
       offset,
       limit: parseInt(limit),
       order: [['updatedAt', 'DESC']],
-      include: [
-        { model: User, as: 'passenger', attributes: ['id', 'name'] },
-        { model: User, as: 'driver', attributes: ['id', 'name'] }
-      ]
+      include: rideIncludes
     })
 
-    const tickets = rows.map((r, index) => ({
+    const tickets = rows.map((r) => ({
       id: r.id,
-      userName: r.passenger?.name || 'N/A',
+      userName: displayName(r.passenger) || 'N/A',
       subject: `Course annulée #${r.id}`,
       status: 'open',
       createdAt: r.updatedAt || r.createdAt
