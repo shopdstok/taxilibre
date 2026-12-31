@@ -11,7 +11,7 @@ const BookRide = () => {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
@@ -33,7 +33,7 @@ const BookRide = () => {
                   onChange={(e) => setPickup(e.target.value)}
                   aria-label="Lieu de prise en charge"
                   aria-required="true"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                   placeholder="Entrez le lieu de prise en charge"
                 />
               </div>
@@ -49,14 +49,14 @@ const BookRide = () => {
                   onChange={(e) => setDropoff(e.target.value)}
                   aria-label="Lieu de dépose"
                   aria-required="true"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                   placeholder="Entrez le lieu de dépose"
                 />
               </div>
 
               <button
                 onClick={() => navigate('/rides')}
-                className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors"
+                className="w-full bg-ink-950 text-white py-2 px-4 rounded-md hover:bg-ink-800 transition-colors"
               >
                 Rechercher des trajets
               </button>

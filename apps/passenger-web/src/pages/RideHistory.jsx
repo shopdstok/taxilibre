@@ -80,7 +80,7 @@ const RideHistory = () => {
           
           <button
             onClick={() => navigate('/')}
-            className="mt-6 w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors"
+            className="mt-6 w-full bg-ink-950 text-white py-2 px-4 rounded-md hover:bg-ink-800 transition-colors"
           >
             Book New Ride
           </button>

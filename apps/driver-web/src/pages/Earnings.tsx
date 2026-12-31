@@ -4,7 +4,7 @@ import { TrendingUp, DollarSign, Clock, MapPin, ChevronRight, CreditCard } from 
 const Earnings: React.FC = () => {
   const stats = [
     { label: 'Revenus du jour', value: '142.50 €', icon: DollarSign, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Courses effectuées', value: '12', icon: MapPin, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { label: 'Courses effectuées', value: '12', icon: MapPin, color: 'text-ink-950', bg: 'bg-brand-50' },
     { label: 'Temps en ligne', value: '6h 45m', icon: Clock, color: 'text-purple-600', bg: 'bg-purple-50' },
     { label: 'Bonus actif', value: '+15.00 €', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-50' },
   ];

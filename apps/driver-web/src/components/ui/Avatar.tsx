@@ -18,7 +18,7 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
     return (
       <div
         ref={ref}
-        className={`relative flex shrink-0 overflow-hidden rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 ${sizeClasses[size]} ${className}`}
+        className={`relative flex shrink-0 overflow-hidden rounded-full bg-ink-950 flex items-center justify-center font-bold text-brand-400 ${sizeClasses[size]} ${className}`}
         {...props}
       >
         {src ? (

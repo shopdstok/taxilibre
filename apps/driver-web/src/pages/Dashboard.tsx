@@ -6,7 +6,7 @@ import { MapPin, Clock, DollarSign, Star, TrendingUp } from 'lucide-react';
 const Dashboard: React.FC = () => {
   const stats = [
     { label: 'Gains du jour', value: '124.50 €', icon: DollarSign, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Courses aujourd\'hui', value: '8', icon: MapPin, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { label: 'Courses aujourd\'hui', value: '8', icon: MapPin, color: 'text-ink-950', bg: 'bg-brand-50' },
     { label: 'Note globale', value: '4.9', icon: Star, color: 'text-yellow-600', bg: 'bg-yellow-50' },
     { label: 'Taux d\'acceptation', value: '98%', icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-50' },
   ];
@@ -59,7 +59,7 @@ const Dashboard: React.FC = () => {
           <h3 className="text-lg font-bold mb-4">Dernière course</h3>
           <div className="space-y-4">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 bg-brand-100 text-ink-950 rounded-full flex items-center justify-center shrink-0">
                 <Clock size={20} />
               </div>
               <div className="flex-1">

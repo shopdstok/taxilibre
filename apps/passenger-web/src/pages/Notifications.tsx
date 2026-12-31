@@ -89,8 +89,8 @@ const Notifications = () => {
         );
       case 'info':
         return (
-          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center">
+            <svg className="w-6 h-6 text-ink-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -129,7 +129,7 @@ const Notifications = () => {
           <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
           <button
             onClick={() => navigate('/')}
-            className="text-blue-600 hover:text-blue-700"
+            className="text-ink-950 hover:text-brand-800"
           >
             Back to Home
           </button>
@@ -146,7 +146,7 @@ const Notifications = () => {
                 <div
                   key={notification.id}
                   className={`p-4 hover:bg-gray-50 transition-colors ${
-                    !notification.read ? 'bg-blue-50' : ''
+                    !notification.read ? 'bg-brand-50' : ''
                   }`}
                 >
                   <div className="flex items-start space-x-3">
@@ -169,7 +169,7 @@ const Notifications = () => {
                         {!notification.read && (
                           <button
                             onClick={() => markAsRead(notification.id)}
-                            className="text-sm text-blue-600 hover:text-blue-700"
+                            className="text-sm text-ink-950 hover:text-brand-800"
                           >
                             Mark as read
                           </button>
@@ -194,7 +194,7 @@ const Notifications = () => {
             onClick={() => {
               setNotifications(notifications.map(n => ({ ...n, read: true })));
             }}
-            className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors"
+            className="flex-1 bg-ink-950 text-white py-2 px-4 rounded-md hover:bg-ink-800 transition-colors"
           >
             Mark All as Read
           </button>

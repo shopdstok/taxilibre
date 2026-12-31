@@ -8,21 +8,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<string, string> = {
-  default: 'bg-gray-100 text-gray-900 hover:bg-gray-200',
-  primary: 'bg-blue-600 text-white hover:bg-blue-700',
-  success: 'bg-green-600 text-white hover:bg-green-700',
+  default: 'bg-ink-100 text-ink-900 hover:bg-ink-200',
+  primary: 'bg-ink-950 text-white hover:bg-ink-800',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
   destructive: 'bg-red-600 text-white hover:bg-red-700',
-  outline: 'border border-gray-300 bg-transparent hover:bg-gray-50',
-  secondary: 'bg-gray-800 text-white hover:bg-gray-900',
-  ghost: 'hover:bg-gray-100 text-gray-700',
-  link: 'underline-offset-4 hover:underline text-blue-600',
+  outline: 'border border-ink-950/15 bg-transparent hover:bg-ink-100 text-ink-950',
+  secondary: 'bg-ink-950 text-white hover:bg-ink-800',
+  ghost: 'hover:bg-ink-100 text-ink-700',
+  link: 'underline-offset-4 hover:underline text-ink-950',
 }
 
 const sizes: Record<string, string> = {
-  default: 'h-10 px-4 py-2',
-  sm: 'h-9 rounded-md px-3 text-xs',
-  lg: 'h-12 rounded-xl px-8 text-lg',
-  icon: 'h-10 w-10 flex items-center justify-center',
+  default: 'h-10 px-5 py-2 rounded-full',
+  sm: 'h-9 rounded-full px-4 text-xs',
+  lg: 'h-12 rounded-full px-8 text-base',
+  icon: 'h-10 w-10 flex items-center justify-center rounded-full',
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -30,7 +30,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Component = asChild ? 'span' : 'button'
     return (
       <Component
-        className={`inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className || ''}`}
+        className={`inline-flex items-center justify-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] ${variants[variant]} ${sizes[size]} ${className || ''}`}
         ref={ref as any}
         disabled={isLoading || props.disabled}
         {...props}

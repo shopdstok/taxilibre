@@ -42,7 +42,7 @@ const Login: React.FC = () => {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
@@ -55,7 +55,7 @@ const Login: React.FC = () => {
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
               Ou
-              <a href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
+              <a href="/register" className="font-medium text-ink-950 hover:text-brand-500">
                 créez un compte
               </a>
             </p>
@@ -73,7 +73,7 @@ const Login: React.FC = () => {
                 required
                 aria-label="Adresse e-mail"
                 aria-required="true"
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                 placeholder="Adresse e-mail"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -88,7 +88,7 @@ const Login: React.FC = () => {
                 <div className="text-sm">
                   <a
                     href="/forgot-password"
-                    className="font-medium text-indigo-600 hover:text-indigo-500"
+                    className="font-medium text-ink-950 hover:text-brand-500"
                     aria-label="Mot de passe oublié"
                   >
                     Mot de passe oublié ?
@@ -103,7 +103,7 @@ const Login: React.FC = () => {
                 required
                 aria-label="Mot de passe"
                 aria-required="true"
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                 placeholder="Mot de passe"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -118,7 +118,7 @@ const Login: React.FC = () => {
                     id="remember-me"
                     name="remember-me"
                     type="checkbox"
-                    className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-ink-950 focus:ring-brand-500 border-gray-300 rounded"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
                   />
@@ -135,7 +135,7 @@ const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
                 aria-disabled={loading}
               >
                 {loading ? 'Connexion en cours...' : 'Se connecter'}
@@ -164,14 +164,14 @@ const Login: React.FC = () => {
             <div className="mt-6 space-y-4">
               <button
                 type="button"
-                className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
               >
                 <img src="/google-icon.svg" alt="Google" className="h-5 w-5 mr-3" />
                 Se connecter avec Google
               </button>
               <button
                 type="button"
-                className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
               >
                 <img src="/apple-icon.svg" alt="Apple" className="h-5 w-5 mr-3" />
                 Se connecter avec Apple

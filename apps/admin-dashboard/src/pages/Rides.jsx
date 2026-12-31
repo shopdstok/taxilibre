@@ -12,7 +12,7 @@ const STATUS_LABELS = {
 
 const STATUS_COLORS = {
   pending:     'bg-yellow-100 text-yellow-700',
-  accepted:    'bg-blue-100 text-blue-700',
+  accepted:    'bg-brand-100 text-brand-800',
   in_progress: 'bg-purple-100 text-purple-700',
   completed:   'bg-green-100 text-green-700',
   cancelled:   'bg-red-100 text-red-700',
@@ -45,10 +45,10 @@ export default function Rides() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="flex items-center justify-center h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-950 mx-auto" />
             <p className="mt-2 text-gray-600">Chargement des courses...</p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export default function Rides() {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">
           <strong className="font-bold">Erreur !</strong>
           <span className="block sm:inline"> {error.message}</span>
@@ -68,7 +68,7 @@ export default function Rides() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Gestion des courses</h1>
 
@@ -79,12 +79,12 @@ export default function Rides() {
             placeholder="Rechercher par ID, passager ou chauffeur..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             <option value="all">Tous les statuts</option>
             {Object.entries(STATUS_LABELS).map(([key, label]) => (

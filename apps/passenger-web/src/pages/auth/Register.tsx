@@ -40,7 +40,7 @@ const Register: React.FC = () => {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
@@ -54,7 +54,7 @@ const Register: React.FC = () => {
               </h2>
               <p className="mt-2 text-center text-sm text-gray-600">
                 Déjà un compte ?
-                <a href="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+                <a href="/login" className="font-medium text-ink-950 hover:text-brand-500">
                   Se connecter
                 </a>
               </p>
@@ -73,7 +73,7 @@ const Register: React.FC = () => {
                     autoComplete="name"
                     required
                     aria-required="true"
-                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                     placeholder="Nom complet"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -91,7 +91,7 @@ const Register: React.FC = () => {
                     autoComplete="email"
                     required
                     aria-required="true"
-                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                     placeholder="Adresse e-mail"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -109,7 +109,7 @@ const Register: React.FC = () => {
                     autoComplete="tel"
                     required
                     aria-required="true"
-                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                     placeholder="Numéro de téléphone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -127,7 +127,7 @@ const Register: React.FC = () => {
                     autoComplete="new-password"
                     required
                     aria-required="true"
-                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                     placeholder="Mot de passe"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -145,7 +145,7 @@ const Register: React.FC = () => {
                     autoComplete="new-password"
                     required
                     aria-required="true"
-                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                    className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                     placeholder="Confirmer le mot de passe"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -164,7 +164,7 @@ const Register: React.FC = () => {
                       value="passenger"
                       checked={role === 'passenger'}
                       onChange={() => setRole('passenger')}
-                      className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                      className="h-4 w-4 text-ink-950 focus:ring-brand-500 border-gray-300"
                       aria-checked={role === 'passenger'}
                     />
                     <label htmlFor="role-passenger" className="ml-2 block text-sm font-medium text-gray-900">
@@ -179,7 +179,7 @@ const Register: React.FC = () => {
                       value="driver"
                       checked={role === 'driver'}
                       onChange={() => setRole('driver')}
-                      className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                      className="h-4 w-4 text-ink-950 focus:ring-brand-500 border-gray-300"
                       aria-checked={role === 'driver'}
                     />
                     <label htmlFor="role-driver" className="ml-2 block text-sm font-medium text-gray-900">
@@ -193,7 +193,7 @@ const Register: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
                 >
                   {loading ? 'Création du compte...' : 'Créer le compte'}
                 </button>

@@ -5,7 +5,6 @@ import { useSocket } from '../contexts/SocketContext';
 import {
   HomeIcon,
   UserIcon,
-  Cog6ToothIcon,
   ArrowRightOnRectangleIcon,
   BellIcon,
   MapPinIcon,
@@ -19,6 +18,17 @@ interface NavItem {
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   protected?: boolean;
 }
+
+const Logo = ({ dark = false }: { dark?: boolean }) => (
+  <Link to="/" className="flex items-center gap-2.5 group">
+    <div className="w-9 h-9 rounded-xl bg-ink-950 flex items-center justify-center transition-transform duration-300 group-hover:rotate-6">
+      <span className="font-display font-black text-brand-400 text-lg leading-none">T</span>
+    </div>
+    <span className={`font-display text-xl font-extrabold tracking-tight ${dark ? 'text-white' : 'text-ink-950'}`}>
+      Taxi<span className="text-brand-500">Libre</span>
+    </span>
+  </Link>
+);
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
@@ -37,52 +47,46 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   };
 
   const navigation: NavItem[] = [
-    { name: 'Home', href: '/', icon: HomeIcon },
-    { name: 'Dashboard', href: '/dashboard', icon: MapPinIcon, protected: true },
-    { name: 'Book Ride', href: '/book-ride', icon: ArrowRightOnRectangleIcon, protected: true },
-    { name: 'Ride History', href: '/ride-history', icon: ClockIcon, protected: true },
-    { name: 'Payment', href: '/payment', icon: CreditCardIcon, protected: true },
-    { name: 'Profile', href: '/profile', icon: UserIcon, protected: true },
+    { name: 'Accueil', href: '/', icon: HomeIcon },
+    { name: 'Tableau de bord', href: '/dashboard', icon: MapPinIcon, protected: true },
+    { name: 'Réserver', href: '/book-ride', icon: ArrowRightOnRectangleIcon, protected: true },
+    { name: 'Historique', href: '/ride-history', icon: ClockIcon, protected: true },
+    { name: 'Paiement', href: '/payment', icon: CreditCardIcon, protected: true },
+    { name: 'Profil', href: '/profile', icon: UserIcon, protected: true },
   ];
 
   return (
     <>
-      {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-brand-400 text-ink-950 transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
-        Skip to main content
+        Passer au contenu principal
       </a>
 
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-ink-50 flex flex-col">
         {/* Header */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
+        <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-ink-950/8">
           <div className="container">
             <div className="flex justify-between items-center h-16">
-              {/* Logo */}
-              <Link to="/" className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center" aria-hidden="true">
-                  <span className="text-white font-bold text-lg">T</span>
-                </div>
-                <span className="text-xl font-bold text-gray-900">TaxiLibre</span>
-              </Link>
+              <Logo />
 
               {/* Desktop Navigation */}
-              <nav className="hidden md:flex items-center space-x-8">
+              <nav className="hidden lg:flex items-center gap-1 rounded-full border border-ink-950/8 bg-ink-50 p-1">
                 {navigation.map((item) => {
                   if (item.protected && !isAuthenticated) return null;
 
+                  const active = isActive(item.href);
                   return (
                     <Link
                       key={item.name}
                       to={item.href}
-                      className={`flex items-center space-x-1 text-sm font-medium transition-colors ${
-                        isActive(item.href)
-                          ? 'text-blue-600'
-                          : 'text-gray-600 hover:text-gray-900'
+                      className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-ink-950 text-white'
+                          : 'text-ink-600 hover:text-ink-950 hover:bg-white'
                       }`}
-                      aria-current={isActive(item.href) ? 'page' : undefined}
+                      aria-current={active ? 'page' : undefined}
                     >
                       <item.icon className="w-4 h-4" aria-hidden="true" />
                       <span>{item.name}</span>
@@ -92,69 +96,60 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
               </nav>
 
               {/* Right side actions */}
-              <div className="flex items-center space-x-4">
-                {/* Connection status */}
+              <div className="flex items-center gap-3">
                 {isAuthenticated && (
-                  <div className="flex items-center space-x-2">
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-ink-50 border border-ink-950/8">
                     <div
-                      className={`w-2 h-2 rounded-full ${connected ? 'bg-green-500' : 'bg-red-500'}`}
+                      className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-red-500'}`}
                       aria-hidden="true"
                     />
-                    <span className="text-xs text-gray-600">
-                      {connected ? 'Connected' : 'Offline'}
+                    <span className="text-xs font-medium text-ink-600">
+                      {connected ? 'En ligne' : 'Hors ligne'}
                     </span>
                   </div>
                 )}
 
-                {/* Notifications */}
                 {isAuthenticated && (
                   <button
-                    className="relative p-2 text-gray-600 hover:text-gray-900"
+                    className="relative p-2 rounded-full text-ink-600 hover:text-ink-950 hover:bg-ink-100 transition-colors"
                     aria-label="Notifications"
                   >
                     <BellIcon className="w-5 h-5" aria-hidden="true" />
                     <span
-                      className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"
+                      className="absolute top-1 right-1 w-2 h-2 bg-brand-500 rounded-full ring-2 ring-white"
                       aria-hidden="true"
                     />
                   </button>
                 )}
 
-                {/* User menu */}
                 {isAuthenticated ? (
-                  <div className="flex items-center space-x-3">
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900">
+                  <div className="flex items-center gap-3">
+                    <div className="text-right hidden md:block">
+                      <p className="text-sm font-semibold text-ink-950 leading-tight">
                         {user?.firstName} {user?.lastName}
                       </p>
-                      <p className="text-xs text-gray-600">{user?.email}</p>
+                      <p className="text-xs text-ink-500">{user?.email}</p>
                     </div>
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center" aria-hidden="true">
-                      <span className="text-blue-600 font-medium text-sm">
+                    <div className="w-9 h-9 rounded-full bg-brand-400 flex items-center justify-center" aria-hidden="true">
+                      <span className="font-display font-extrabold text-ink-950 text-sm">
                         {user?.firstName?.[0]}{user?.lastName?.[0]}
                       </span>
                     </div>
                     <button
                       onClick={handleLogout}
-                      className="p-2 text-gray-600 hover:text-gray-900"
-                      aria-label="Logout"
+                      className="p-2 rounded-full text-ink-500 hover:text-ink-950 hover:bg-ink-100 transition-colors"
+                      aria-label="Déconnexion"
                     >
                       <ArrowRightOnRectangleIcon className="w-5 h-5" aria-hidden="true" />
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center space-x-3">
-                    <Link
-                      to="/login"
-                      className="text-sm font-medium text-gray-600 hover:text-gray-900"
-                    >
-                      Login
+                  <div className="flex items-center gap-2">
+                    <Link to="/login" className="btn-ghost px-4 py-2 text-sm font-medium hidden sm:inline-flex">
+                      Connexion
                     </Link>
-                    <Link
-                      to="/register"
-                      className="btn-primary text-sm"
-                    >
-                      Sign Up
+                    <Link to="/register" className="btn btn-primary px-5 py-2.5 text-sm">
+                      S'inscrire
                     </Link>
                   </div>
                 )}
@@ -162,8 +157,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                 {/* Mobile menu button */}
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="md:hidden p-2 text-gray-600 hover:text-gray-900"
-                  aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                  className="lg:hidden p-2 rounded-full text-ink-600 hover:text-ink-950 hover:bg-ink-100 transition-colors"
+                  aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
                   aria-controls="mobile-menu"
                   aria-expanded={mobileMenuOpen}
                 >
@@ -174,7 +169,11 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                     viewBox="0 0 24 24"
                     aria-hidden="true"
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    {mobileMenuOpen ? (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    ) : (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    )}
                   </svg>
                 </button>
               </div>
@@ -183,21 +182,22 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
           {/* Mobile Navigation */}
           {mobileMenuOpen && (
-            <div id="mobile-menu" className="md:hidden border-t border-gray-200">
+            <div id="mobile-menu" className="lg:hidden border-t border-ink-950/8 bg-white">
               <div className="container py-4">
-                <nav className="space-y-2">
+                <nav className="grid gap-1">
                   {navigation.map((item) => {
                     if (item.protected && !isAuthenticated) return null;
 
+                    const active = isActive(item.href);
                     return (
                       <Link
                         key={item.name}
                         to={item.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          isActive(item.href)
-                            ? 'bg-blue-50 text-blue-600'
-                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                          active
+                            ? 'bg-ink-950 text-white'
+                            : 'text-ink-600 hover:bg-ink-100 hover:text-ink-950'
                         }`}
                       >
                         <item.icon className="w-5 h-5" aria-hidden="true" />
@@ -212,92 +212,52 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         </header>
 
         {/* Main content */}
-        <main id="main-content" className="container py-6">
+        <main id="main-content" className="flex-1 container py-8">
           {children}
         </main>
 
         {/* Footer */}
-        <footer className="bg-white border-t border-gray-200 mt-auto">
-          <div className="container py-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <footer className="bg-ink-950 text-white mt-auto">
+          <div className="container py-14">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
               <div>
-                <div className="flex items-center space-x-2 mb-4">
-                  <div className="w-6 h-6 bg-blue-600 rounded-lg flex items-center justify-center" aria-hidden="true">
-                    <span className="text-white font-bold text-sm">T</span>
-                  </div>
-                  <span className="font-bold text-gray-900">TaxiLibre</span>
-                </div>
-                <p className="text-sm text-gray-600">
-                  Your reliable ride-hailing service, available 24/7.
+                <Logo dark />
+                <p className="mt-4 text-sm text-ink-400 leading-relaxed">
+                  La plateforme de courses la plus simple. Sûre, rapide, disponible 24/7.
                 </p>
               </div>
 
               <div>
-                <h3 className="font-semibold text-gray-900 mb-4">Services</h3>
-                <ul className="space-y-2 text-sm text-gray-600">
-                  <li>
-                    <Link to="/book-ride" className="hover:text-gray-900">
-                      Book a Ride
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/ride-history" className="hover:text-gray-900">
-                      Ride History
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/payment" className="hover:text-gray-900">
-                      Payment Methods
-                    </Link>
-                  </li>
+                <h3 className="eyebrow !text-brand-400 mb-4">Services</h3>
+                <ul className="space-y-2.5 text-sm text-ink-300">
+                  <li><Link to="/book-ride" className="hover:text-white transition-colors">Réserver une course</Link></li>
+                  <li><Link to="/ride-history" className="hover:text-white transition-colors">Historique</Link></li>
+                  <li><Link to="/payment" className="hover:text-white transition-colors">Moyens de paiement</Link></li>
                 </ul>
               </div>
 
               <div>
-                <h3 className="font-semibold text-gray-900 mb-4">Support</h3>
-                <ul className="space-y-2 text-sm text-gray-600">
-                  <li>
-                    <Link to="/help" className="hover:text-gray-900">
-                      Help Center
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/contact" className="hover:text-gray-900">
-                      Contact Us
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/faq" className="hover:text-gray-900">
-                      FAQ
-                    </Link>
-                  </li>
+                <h3 className="eyebrow !text-brand-400 mb-4">Assistance</h3>
+                <ul className="space-y-2.5 text-sm text-ink-300">
+                  <li><Link to="/help" className="hover:text-white transition-colors">Centre d'aide</Link></li>
+                  <li><Link to="/contact" className="hover:text-white transition-colors">Contact</Link></li>
+                  <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
                 </ul>
               </div>
 
               <div>
-                <h3 className="font-semibold text-gray-900 mb-4">Legal</h3>
-                <ul className="space-y-2 text-sm text-gray-600">
-                  <li>
-                    <Link to="/terms" className="hover:text-gray-900">
-                      Terms of Service
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/privacy" className="hover:text-gray-900">
-                      Privacy Policy
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/cookies" className="hover:text-gray-900">
-                      Cookie Policy
-                    </Link>
-                  </li>
+                <h3 className="eyebrow !text-brand-400 mb-4">Légal</h3>
+                <ul className="space-y-2.5 text-sm text-ink-300">
+                  <li><Link to="/terms" className="hover:text-white transition-colors">Conditions</Link></li>
+                  <li><Link to="/privacy" className="hover:text-white transition-colors">Confidentialité</Link></li>
+                  <li><Link to="/cookies" className="hover:text-white transition-colors">Cookies</Link></li>
                 </ul>
               </div>
             </div>
 
-            <div className="border-t border-gray-200 mt-8 pt-8 text-center text-sm text-gray-600">
-              <p>&copy; 2024 TaxiLibre. All rights reserved.</p>
+            <div className="border-t border-white/10 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-sm text-ink-500">© 2024 TaxiLibre. Tous droits réservés.</p>
+              <p className="text-xs font-display font-bold tracking-widest text-brand-500 uppercase">Drive · Ride · Libre</p>
             </div>
           </div>
         </footer>

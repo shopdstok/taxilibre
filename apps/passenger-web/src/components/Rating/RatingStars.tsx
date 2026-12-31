@@ -38,7 +38,7 @@ const RatingStars: React.FC<RatingStarsProps> = ({
           }
         }}
         onClick={() => !readOnly && onRatingSelect(i)}
-        className={`cursor-pointer inline-flex items-center ${!readOnly ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500' : ''}`}
+        className={`cursor-pointer inline-flex items-center ${!readOnly ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500' : ''}`}
       >
         <Star
           style={{ width: size, height: size }}

@@ -112,7 +112,7 @@ const Dashboard = () => {
   const getStatusColor = (status: string): string => {
     const colors: Record<string, string> = {
       requested: 'bg-yellow-100 text-yellow-800',
-      accepted: 'bg-blue-100 text-blue-800',
+      accepted: 'bg-brand-100 text-brand-800',
       driver_arriving: 'bg-purple-100 text-purple-800',
       in_progress: 'bg-green-100 text-green-800',
       completed: 'bg-gray-100 text-gray-800',
@@ -135,18 +135,18 @@ const Dashboard = () => {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
 
       <main id="main-content">
         {/* Welcome Section */}
-        <section aria-labelledby="welcome-heading" className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-6 text-white">
+        <section aria-labelledby="welcome-heading" className="bg-gradient-to-r from-ink-950 to-ink-800 rounded-xl p-6 text-white">
           <h2 id="welcome-heading" className="text-2xl font-bold mb-2">
             Bienvenue, {user?.firstName} ! 👋
           </h2>
-          <p className="text-blue-100">
+          <p className="text-ink-300">
             {connected
               ? 'Vous êtes connecté et prêt à réserver un trajet !'
               : 'Connexion au service de trajet en cours...'}
@@ -155,7 +155,7 @@ const Dashboard = () => {
 
         {/* Active Ride Section */}
         {activeRide ? (
-          <section aria-labelledby="active-ride-heading" className="card p-6 border-l-4 border-blue-500">
+          <section aria-labelledby="active-ride-heading" className="card p-6 border-l-4 border-brand-500">
             <h3 id="active-ride-heading" className="text-xl font-semibold text-gray-900 mb-2">
               Trajet actif
             </h3>
@@ -223,10 +223,10 @@ const Dashboard = () => {
               aria-label="Réserver un nouveau trajet"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition-colors">
-                  <MapPinIcon className="w-6 h-6 text-blue-600" aria-hidden="true" />
+                <div className="w-12 h-12 bg-brand-100 rounded-lg flex items-center justify-center group-hover:bg-brand-200 transition-colors">
+                  <MapPinIcon className="w-6 h-6 text-ink-950" aria-hidden="true" />
                 </div>
-                <ArrowRightIcon className="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors" aria-hidden="true" />
+                <ArrowRightIcon className="w-5 h-5 text-gray-400 group-hover:text-ink-950 transition-colors" aria-hidden="true" />
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Réserver un trajet</h3>
               <p className="text-gray-600 text-sm">Demandez un trajet vers votre destination</p>
@@ -269,7 +269,7 @@ const Dashboard = () => {
           <section aria-labelledby="statistics-heading" className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <h2 id="statistics-heading" className="sr-only">Statistiques utilisateur</h2>
             <div className="card p-4 text-center" aria-labelledby="total-rides-label">
-              <div className="text-2xl font-bold text-blue-600 mb-1">
+              <div className="text-2xl font-bold text-ink-950 mb-1">
                 {stats.totalRides || 0}
               </div>
               <div id="total-rides-label" className="text-sm text-gray-600">
@@ -315,7 +315,7 @@ const Dashboard = () => {
             <div className="flex items-center justify-between mb-4">
               <Link
                 to="/ride-history"
-                className="text-blue-600 hover:text-blue-500 text-sm font-medium"
+                className="text-ink-950 hover:text-ink-500 text-sm font-medium"
                 aria-label="Voir tous les trajets"
               >
                 Tout voir
@@ -379,7 +379,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <Link
               to="/notifications"
-              className="text-blue-600 hover:text-blue-500 text-sm font-medium"
+              className="text-ink-950 hover:text-ink-500 text-sm font-medium"
               aria-label="Voir toutes les notifications"
             >
               Tout voir
@@ -388,8 +388,8 @@ const Dashboard = () => {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center space-x-3 p-3 bg-blue-50 rounded-lg">
-              <BellIcon className="w-5 h-5 text-blue-600" aria-hidden="true" />
+            <div className="flex items-center space-x-3 p-3 bg-brand-50 rounded-lg">
+              <BellIcon className="w-5 h-5 text-ink-950" aria-hidden="true" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">Bienvenue sur TaxiLibre !</p>
                 <p className="text-xs text-gray-600">Votre compte est prêt pour réserver des trajets</p>

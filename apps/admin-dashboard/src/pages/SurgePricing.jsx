@@ -34,17 +34,17 @@ export default function SurgePricing() {
   if (isLoading) return <div className="p-8">Chargement...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold text-gray-900 mb-6">Tarification Dynamique (Surge Pricing)</h1>
 
         <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <h2 className="text-xl font-semibold mb-4 text-brand-900">Ajouter une Zone</h2>
+          <h2 className="text-xl font-semibold mb-4 text-ink-950">Ajouter une Zone</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <input
               type="text"
               placeholder="Nom de la zone"
-              className="border rounded p-2 focus:ring-brand-500 focus:border-brand-500"
+              className="border rounded p-2 focus:ring-brand-400 focus:border-ink-950"
               value={newZone.name}
               onChange={(e) => setNewZone({...newZone, name: e.target.value})}
             />
@@ -56,7 +56,7 @@ export default function SurgePricing() {
               value={newZone.multiplier}
               onChange={(e) => setNewZone({...newZone, multiplier: parseFloat(e.target.value)})}
             />
-            <button className="bg-brand-600 text-white rounded px-4 py-2 hover:bg-brand-700 transition">
+            <button className="bg-ink-950 text-white rounded px-4 py-2 hover:bg-ink-800 transition">
               Ajouter la Zone
             </button>
           </div>
@@ -92,7 +92,7 @@ export default function SurgePricing() {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button className="text-brand-600 hover:text-brand-900">Editer</button>
+                    <button className="text-ink-950 hover:text-ink-950">Editer</button>
                   </td>
                 </tr>
               ))}

@@ -62,10 +62,10 @@ export default function Drivers() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="flex items-center justify-center h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-950"></div>
             <p className="mt-2 text-gray-600">Chargement des chauffeurs...</p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export default function Drivers() {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
           <strong className="font-bold">Erreur !</strong>
           <span className="block sm:inline">{error.message}</span>
@@ -111,7 +111,7 @@ export default function Drivers() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Gestion des chauffeurs</h1>
 
@@ -122,12 +122,12 @@ export default function Drivers() {
             placeholder="Rechercher par nom ou email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             <option value="all">Tous les statuts</option>
             <option value="active">Actif</option>
@@ -203,7 +203,7 @@ export default function Drivers() {
                               driver.status === 'active' ? 'inactive' : 'active'
                             )
                           }
-                          className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-opacity-90"
+                          className="bg-ink-950 text-white px-3 py-1 rounded hover:bg-opacity-90"
                         >
                           {driver.status === 'active' ? 'Désactiver' : 'Activer'}
                         </button>

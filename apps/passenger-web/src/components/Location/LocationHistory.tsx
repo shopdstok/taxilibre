@@ -36,7 +36,7 @@ const LocationHistory: React.FC<LocationHistoryProps> = ({
               role="option"
               aria-setsize={sortedLocations.length}
               aria-posinset={index + 1}
-              className="flex items-start space-x-3 px-3 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500"
+              className="flex items-start space-x-3 px-3 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-within:ring-2 focus-within:ring-brand-500"
               tabIndex={0}
               onClick={() => onSelectLocation(location)}
               onKeyDown={(e) => {

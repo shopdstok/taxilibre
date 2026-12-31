@@ -44,7 +44,7 @@ const PaymentMethods = () => {
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
               >
                 <option value="card">Credit/Debit Card</option>
                 <option value="paypal">PayPal</option>
@@ -62,7 +62,7 @@ const PaymentMethods = () => {
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     placeholder="1234 5678 9012 3456"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                     maxLength={19}
                   />
                 </div>
@@ -77,7 +77,7 @@ const PaymentMethods = () => {
                       value={expiry}
                       onChange={(e) => setExpiry(e.target.value)}
                       placeholder="MM/YY"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                     />
                   </div>
 
@@ -90,7 +90,7 @@ const PaymentMethods = () => {
                       value={cvv}
                       onChange={(e) => setCvv(e.target.value)}
                       placeholder="123"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                       maxLength={3}
                     />
                   </div>
@@ -101,7 +101,7 @@ const PaymentMethods = () => {
             <button
               onClick={handleSave}
               disabled={paymentMethod === 'card' && (!cardNumber || !expiry || !cvv)}
-              className={`w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 transition-colors ${
+              className={`w-full bg-ink-950 text-white py-3 px-4 rounded-md hover:bg-ink-800 transition-colors ${
                 paymentMethod === 'card' && (!cardNumber || !expiry || !cvv)
                   ? 'opacity-50 cursor-not-allowed'
                   : ''

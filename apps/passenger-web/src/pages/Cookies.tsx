@@ -47,7 +47,7 @@ const Cookies = () => {
         </div>
 
         <div className="mt-6">
-          <a href="/" className="text-blue-600 hover:text-blue-800">
+          <a href="/" className="text-ink-950 hover:text-brand-800">
             ← Return to Home
           </a>
         </div>

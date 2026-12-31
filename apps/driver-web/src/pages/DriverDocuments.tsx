@@ -64,9 +64,9 @@ const DriverDocuments: React.FC = () => {
         ))}
       </div>
 
-      <div className="mt-10 p-4 bg-blue-50 border border-blue-100 rounded-lg flex items-start space-x-3">
-        <AlertCircle className="text-blue-600 mt-0.5" size={20} />
-        <p className="text-sm text-blue-800">
+      <div className="mt-10 p-4 bg-brand-50 border border-brand-200 rounded-lg flex items-start space-x-3">
+        <AlertCircle className="text-ink-950 mt-0.5" size={20} />
+        <p className="text-sm text-brand-800">
           La vérification des documents prend généralement entre 24h et 48h. Vous recevrez une notification dès que votre compte sera mis à jour.
         </p>
       </div>

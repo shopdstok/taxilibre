@@ -51,7 +51,7 @@ export default function Profile() {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
@@ -105,7 +105,7 @@ export default function Profile() {
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                     aria-required="true"
                     required
                   />
@@ -121,7 +121,7 @@ export default function Profile() {
                     name="lastName"
                     value={formData.lastName}
                     onChange={handleChange}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                     aria-required="true"
                     required
                   />
@@ -137,7 +137,7 @@ export default function Profile() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                     aria-required="true"
                     required
                     autoComplete="email"
@@ -154,7 +154,7 @@ export default function Profile() {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                     aria-label="Numéro de téléphone"
                     placeholder="+33 6 12 34 56 78"
                   />
@@ -170,7 +170,7 @@ export default function Profile() {
                     value={formData.address}
                     onChange={handleChange}
                     rows={3}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                     aria-label="Adresse complète"
                     placeholder="123 Rue de Paris, 75001 Paris"
                   />
@@ -186,7 +186,7 @@ export default function Profile() {
                     name="dateOfBirth"
                     value={formData.dateOfBirth}
                     onChange={handleChange}
-                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 focus:ring-2 focus:ring-brand-400 focus:border-transparent"
                   />
                 </div>
               </div>
@@ -196,7 +196,7 @@ export default function Profile() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-400 disabled:opacity-50"
                 aria-disabled={loading}
               >
                 {loading ? 'Mise à jour en cours...' : 'Enregistrer les modifications'}

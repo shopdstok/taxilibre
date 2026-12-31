@@ -106,7 +106,7 @@ const RegisterPage = () => {
 
         <div className="mt-6 text-center text-sm text-gray-600">
           Vous avez déjà un compte ?{' '}
-          <Link to="/login" className="text-blue-600 font-semibold hover:underline">
+          <Link to="/login" className="text-ink-950 font-semibold hover:underline">
             Se connecter
           </Link>
         </div>

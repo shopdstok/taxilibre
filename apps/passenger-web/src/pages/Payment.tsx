@@ -63,7 +63,7 @@ const Payment = () => {
       {/* Skip to main content link */}
       <a
         href="#main-content"
-        className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
+        className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50"
       >
         Passer au contenu principal
       </a>
@@ -74,11 +74,11 @@ const Payment = () => {
 
           {rideId && (
             <div
-              className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6"
+              className="bg-brand-50 border-l-4 border-brand-500 p-4 mb-6"
               role="alert"
               aria-live="polite"
             >
-              <p className="text-sm text-blue-800">
+              <p className="text-sm text-brand-800">
                 Traitement du paiement pour le trajet #{rideId}
               </p>
             </div>
@@ -95,7 +95,7 @@ const Payment = () => {
                     id="payment-method"
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                     aria-required="true"
                   >
                     <option value="card">Carte de crédit/débit</option>
@@ -118,7 +118,7 @@ const Payment = () => {
                         value={cardNumber}
                         onChange={handleCardNumberChange}
                         placeholder="1234 5678 9012 3456"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                         aria-label="Numero de carte bancaire"
                         aria-required="true"
                         pattern="[\d\s]{13,19}"
@@ -138,7 +138,7 @@ const Payment = () => {
                           value={expiry}
                           onChange={(e) => setExpiry(e.target.value.replace(/[^0-9]/g, '').replace(/^(.{2})/, '$1/').substring(0, 5))}
                           placeholder="MM/YY"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                           aria-label="Date d'expiration de la carte"
                           aria-required="true"
                           pattern="(0[1-9]|1[0-2])\/([0-9]{2})"
@@ -156,7 +156,7 @@ const Payment = () => {
                           value={cvv}
                           onChange={(e) => setCvv(e.target.value.replace(/[^0-9]/g, '').substring(0, 4))}
                           placeholder="123"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400"
                           aria-label="Code de sécurité CVV"
                           aria-required="true"
                           pattern="[0-9]{3,4}"
@@ -170,7 +170,7 @@ const Payment = () => {
 
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-ink-950 text-white py-3 px-4 rounded-md hover:bg-ink-800 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Traiter le paiement
                 </button>

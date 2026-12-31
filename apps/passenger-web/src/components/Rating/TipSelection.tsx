@@ -32,7 +32,7 @@ const TipSelection: React.FC<TipSelectionProps> = ({
             value={tip}
             checked={selectedTip === tip}
             onChange={() => onTipChange(tip)}
-            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+            className="h-4 w-4 text-ink-950 focus:ring-brand-500 border-gray-300 rounded"
             aria-checked={selectedTip === tip}
           />
           <label

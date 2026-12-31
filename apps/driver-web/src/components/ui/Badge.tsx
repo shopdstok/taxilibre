@@ -5,12 +5,12 @@ interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variants: Record<string, string> = {
-  default: 'bg-gray-100 text-gray-800 border-gray-200',
-  secondary: 'bg-blue-100 text-blue-800 border-blue-200',
-  success: 'bg-green-100 text-green-800 border-green-200',
-  warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  destructive: 'bg-red-100 text-red-800 border-red-200',
-  outline: 'border-gray-300 text-gray-600 bg-transparent',
+  default: 'bg-ink-100 text-ink-800 border-ink-200',
+  secondary: 'bg-brand-100 text-brand-800 border-brand-200',
+  success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  warning: 'bg-amber-50 text-amber-700 border-amber-200',
+  destructive: 'bg-red-50 text-red-700 border-red-200',
+  outline: 'border-ink-950/15 text-ink-600 bg-transparent',
 }
 
 export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
@@ -18,7 +18,7 @@ export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
     return (
       <div
         ref={ref}
-        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${variants[variant]} ${className || ''}`}
+        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 ${variants[variant]} ${className || ''}`}
         {...props}
       />
     )

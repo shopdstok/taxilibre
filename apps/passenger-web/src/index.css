@@ -2,7 +2,78 @@
 @import "../../../shared/theme.css";
 @config "../tailwind.config.js";
 
-/* Test brand color */
-.test-brand {
-  @apply bg-brand-500;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-ink-50);
+    color: var(--color-ink-950);
+  }
+
+  ::selection {
+    background-color: var(--color-brand-300);
+    color: var(--color-ink-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 select-none;
+  }
+
+  .btn-primary {
+    @apply bg-ink-950 text-white hover:bg-ink-800 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-accent {
+    @apply bg-brand-400 text-ink-950 hover:bg-brand-300 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-outline {
+    @apply border border-ink-950/15 bg-white text-ink-950 hover:border-ink-950/40 active:scale-[0.98];
+  }
+
+  .btn-ghost {
+    @apply text-ink-600 hover:text-ink-950 hover:bg-ink-100;
+  }
+
+  /* ── Form controls ───────────────────────────────────────────────────── */
+  .input {
+    @apply block w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-[15px] text-ink-950 placeholder:text-ink-400 transition-colors;
+    @apply focus:border-ink-950 focus:outline-none focus:ring-4 focus:ring-brand-200/60;
+  }
+
+  .input-error {
+    @apply border-error-500 focus:border-error-500 focus:ring-red-200;
+  }
+
+  /* ── Surfaces ────────────────────────────────────────────────────────── */
+  .card {
+    @apply rounded-2xl border border-ink-950/8 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)];
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)];
+  }
+
+  /* ── Type helpers ────────────────────────────────────────────────────── */
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600;
+  }
 }

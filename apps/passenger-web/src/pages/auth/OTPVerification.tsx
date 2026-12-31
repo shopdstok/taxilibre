@@ -83,7 +83,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ type, identifier }) =
                 type="text"
                 maxLength={1}
                 autoComplete={`one-time-code`}
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 text-center focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 text-center focus:outline-none focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm"
                 placeholder="⁠"
                 value={code[i] || ''}
                 onChange={(e) => {
@@ -130,7 +130,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ type, identifier }) =
           <button
             type="button"
             disabled={resendTimeout > 0 || loading}
-            className={`${resendTimeout > 0 ? 'opacity-50 cursor-not-allowed' : 'text-sm font-medium text-indigo-600 hover:text-indigo-500'}`}
+            className={`${resendTimeout > 0 ? 'opacity-50 cursor-not-allowed' : 'text-sm font-medium text-ink-950 hover:text-brand-500'}`}
             onClick={handleResend}
           >
             {resendTimeout > 0 ? `Resend in ${resendTimeout}s` : 'Resend code'}
@@ -139,7 +139,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ type, identifier }) =
           <button
             type="button"
             disabled={loading}
-            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
           >
             {loading ? 'Verifying...' : 'Verify and continue'}
           </button>

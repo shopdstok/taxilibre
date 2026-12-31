@@ -15,10 +15,10 @@ export default function Revenue() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="flex items-center justify-center h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-950 mx-auto" />
             <p className="mt-2 text-gray-600">Chargement des analyses...</p>
           </div>
         </div>
@@ -28,7 +28,7 @@ export default function Revenue() {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">
           <strong className="font-bold">Erreur !</strong>
           <span className="block sm:inline"> {error.message}</span>
@@ -63,7 +63,7 @@ export default function Revenue() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Analyse des revenus</h1>
 

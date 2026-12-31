@@ -154,14 +154,14 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
         aria-controls={`${type}-results`}
         aria-expanded={suggestions.length > 0 ? 'true' : 'false'}
         aria-activedescendant={highlightedIndex >= 0 ? `${type}-suggestion-${highlightedIndex}` : undefined}
-        className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed`}
+        className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed`}
         onKeyDown={handleKeyDown}
       />
       
       {/* Loading indicator */}
       {loading && (
         <div className="flex items-center justify-center py-2">
-          <div className="animate-spin h-4 w-4 border-t-2 border-b-2 border-indigo-500"></div>
+          <div className="animate-spin h-4 w-4 border-t-2 border-b-2 border-brand-500"></div>
           <span className="ml-2 text-sm text-gray-500">Recherche...</span>
         </div>
       )}
@@ -181,13 +181,13 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
               id={`${type}-suggestion-${index}`}
               role="option"
               aria-selected={highlightedIndex === index}
-              className={`relative px-4 py-2 cursor-pointer hover:bg-gray-100 focus:bg-gray-100 ${highlightedIndex === index ? 'bg-indigo-50' : ''}`}
+              className={`relative px-4 py-2 cursor-pointer hover:bg-gray-100 focus:bg-gray-100 ${highlightedIndex === index ? 'bg-brand-50' : ''}`}
               onClick={() => handleSelectSuggestion(suggestion)}
               onMouseEnter={() => setHighlightedIndex(index)}
             >
               <div className="flex items-start space-x-3">
                 <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="h-5 w-5 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-5h.01M9 16h.01" />
                   </svg>
                 </div>

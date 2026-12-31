@@ -12,7 +12,7 @@ const STATUS_LABELS = {
 
 const STATUS_COLORS = {
   open:        'bg-yellow-100 text-yellow-700',
-  in_progress: 'bg-blue-100 text-blue-700',
+  in_progress: 'bg-brand-100 text-brand-800',
   resolved:    'bg-green-100 text-green-700',
   closed:      'bg-gray-100 text-gray-700',
 };
@@ -53,10 +53,10 @@ export default function Support() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="flex items-center justify-center h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-950 mx-auto" />
             <p className="mt-2 text-gray-600">Chargement des tickets...</p>
           </div>
         </div>
@@ -66,7 +66,7 @@ export default function Support() {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">
           <strong className="font-bold">Erreur !</strong>
           <span className="block sm:inline"> {error.message}</span>
@@ -76,7 +76,7 @@ export default function Support() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Tickets de support</h1>
 
@@ -87,12 +87,12 @@ export default function Support() {
             placeholder="Rechercher par ID, utilisateur ou sujet..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             <option value="all">Tous les statuts</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => (

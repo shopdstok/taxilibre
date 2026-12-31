@@ -4,8 +4,8 @@ import { useSession } from '@/context/AuthContext';
 import { authAPI } from '@/api/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Card } from '@/components/ui/Card';
 import toast from 'react-hot-toast';
+import { TruckIcon, Banknote, MapPinIcon } from 'lucide-react';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -21,7 +21,6 @@ const LoginPage = () => {
       const response = await authAPI.login({ email, password });
       const { tokens } = response.data.data;
       login(tokens.accessToken);
-      // Store refresh token too
       localStorage.setItem('refreshToken', tokens.refreshToken);
       toast.success('Bienvenue !');
       navigate('/dashboard');
@@ -33,52 +32,117 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <Card className="max-w-md w-full p-8 shadow-xl">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-2xl">T</span>
+    <div className="min-h-screen flex bg-white">
+      {/* ── Brand panel ──────────────────────────────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-ink-950 flex-col justify-between p-12 text-white">
+        <div
+          className="absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)',
+            backgroundSize: '48px 48px'
+          }}
+          aria-hidden="true"
+        />
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-brand-400/20 blur-3xl" aria-hidden="true" />
+
+        <Link to="/" className="relative flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center">
+            <span className="font-display font-black text-brand-400 text-xl leading-none">T</span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Espace Chauffeur</h1>
-          <p className="text-gray-600 mt-2">Connectez-vous pour commencer à conduire</p>
+          <span className="font-display text-xl font-extrabold tracking-tight">
+            Taxi<span className="text-brand-400">Libre</span>
+          </span>
+        </Link>
+
+        <div className="relative">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-400 mb-5">Espace chauffeur</p>
+          <h1 className="font-display text-4xl xl:text-5xl font-black leading-[1.05] tracking-tight">
+            Roulez.
+            <br />
+            <span className="text-ink-400">Encaissez.</span>
+          </h1>
+          <p className="mt-5 text-ink-300 text-lg leading-relaxed max-w-sm">
+            Rejoignez des milliers de chauffeurs et monétisez votre véhicule à votre rythme.
+          </p>
+          <div className="mt-8 space-y-3">
+            {[
+              { icon: MapPinIcon, text: 'Courses à proximité en temps réel' },
+              { icon: Banknote, text: 'Gains versés chaque semaine' },
+              { icon: TruckIcon, text: 'Horaires 100% flexibles' },
+            ].map(({ icon: Icon, text }) => (
+              <div key={text} className="flex items-center gap-3 text-sm text-ink-300">
+                <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-brand-400" />
+                </span>
+                {text}
+              </div>
+            ))}
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Input
-            label="Email"
-            type="email"
-            placeholder="chauffeur@taxilibre.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <Input
-            label="Mot de passe"
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+        <p className="relative text-xs text-ink-500">© 2024 TaxiLibre — Tous droits réservés</p>
+      </div>
 
-          <div className="flex items-center justify-between">
-            <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">
-              Mot de passe oublié ?
+      {/* ── Form panel ───────────────────────────────────────────────────── */}
+      <div className="flex-1 flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md">
+          <Link to="/" className="lg:hidden flex items-center justify-center gap-2.5 mb-10">
+            <div className="w-10 h-10 rounded-xl bg-ink-950 flex items-center justify-center">
+              <span className="font-display font-black text-brand-400 text-xl leading-none">T</span>
+            </div>
+            <span className="font-display text-xl font-extrabold tracking-tight text-ink-950">
+              Taxi<span className="text-brand-500">Libre</span>
+            </span>
+          </Link>
+
+          <div className="mb-8">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600 mb-3">Connexion</p>
+            <h2 className="font-display text-3xl font-black text-ink-950 tracking-tight">
+              Espace chauffeur
+            </h2>
+            <p className="mt-2 text-ink-500">
+              Connectez-vous pour commencer à conduire
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <Input
+              label="Email"
+              type="email"
+              placeholder="chauffeur@taxilibre.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Mot de passe"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <div className="flex items-center justify-end">
+              <Link to="/forgot-password" className="text-sm font-semibold text-ink-950 hover:text-brand-600 transition-colors">
+                Mot de passe oublié ?
+              </Link>
+            </div>
+
+            <Button type="submit" className="w-full" isLoading={loading}>
+              Se connecter
+            </Button>
+          </form>
+
+          <div className="mt-8 text-center text-sm text-ink-500">
+            Pas encore de compte ?{' '}
+            <Link to="/register" className="font-bold text-ink-950 underline decoration-brand-400 decoration-2 underline-offset-4 hover:text-brand-600 transition-colors">
+              Devenir chauffeur
             </Link>
           </div>
-
-          <Button type="submit" className="w-full" isLoading={loading}>
-            Se connecter
-          </Button>
-        </form>
-
-        <div className="mt-8 text-center text-sm text-gray-600">
-          Pas encore de compte ?{' '}
-          <Link to="/register" className="text-blue-600 font-semibold hover:underline">
-            Devenir chauffeur
-          </Link>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };

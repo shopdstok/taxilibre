@@ -56,14 +56,14 @@ export default function RideTracking() {
   if (loading) {
     return (
       <>
-        <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
+        <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
           Passer au contenu principal
         </a>
         <main id="main-content" className="min-h-screen bg-gray-100 p-8">
           <div className="flex items-center justify-center min-h-64">
             <div className="text-center">
               <div className="flex items-center justify-center mb-4">
-                <div className="animate-spin h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+                <div className="animate-spin h-8 w-8 border-4 border-ink-950 border-t-transparent rounded-full"></div>
               </div>
               <p className="text-lg text-gray-600">Chargement des détails du trajet...</p>
             </div>
@@ -76,7 +76,7 @@ export default function RideTracking() {
   if (error) {
     return (
       <>
-        <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
+        <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
           Passer au contenu principal
         </a>
         <main id="main-content" className="min-h-screen bg-gray-100 p-8">
@@ -98,7 +98,7 @@ export default function RideTracking() {
                       navigate('/dashboard');
                     }
                   }}
-                  className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
                 >
                   Retour
                 </button>
@@ -116,7 +116,7 @@ export default function RideTracking() {
 
   return (
     <>
-      <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-blue-600 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
+      <a href="#main-content" className="absolute left-0 top-0 px-3 py-2 bg-ink-950 text-white transform -translate-y-4 transition-transform duration-200 focus:translate-y-0 z-50">
         Passer au contenu principal
       </a>
       <main id="main-content" className="min-h-screen bg-gray-100 p-8">
@@ -134,7 +134,7 @@ export default function RideTracking() {
           {/* Main Content */}
           <div className="space-y-6">
             {/* Driver Information */}
-            <section aria-labelledby="driver-info-heading" className="bg-blue-50 p-4 rounded-lg">
+            <section aria-labelledby="driver-info-heading" className="bg-brand-50 p-4 rounded-lg">
               <h3 id="driver-info-heading" className="font-semibold mb-2">Informations sur le conducteur</h3>
               <div className="space-y-2">
                 <p><span className="font-medium">Nom :</span> {rideData.driver?.name || 'Conducteur attribué prochainement'}</p>
@@ -214,7 +214,7 @@ export default function RideTracking() {
               {rideData.status === 'completed' && (
                 <button
                   onClick={() => navigate(`/rate-ride/${rideId}`)}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-ink-950 hover:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500"
                 >
                   Noter ce trajet
                   <StarIcon className="ml-2 w-4 h-4" aria-hidden="true" />

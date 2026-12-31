@@ -53,10 +53,10 @@ export default function Users() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="flex items-center justify-center h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-950 mx-auto" />
             <p className="mt-2 text-gray-600">Chargement des utilisateurs...</p>
           </div>
         </div>
@@ -66,7 +66,7 @@ export default function Users() {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-gray-100 p-8">
+      <div className="">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">
           <strong className="font-bold">Erreur !</strong>
           <span className="block sm:inline"> {error.message}</span>
@@ -76,16 +76,16 @@ export default function Users() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Gestion des utilisateurs</h1>
 
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <input type="text" placeholder="Rechercher par nom ou email..." value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            className="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400" />
           <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-400">
             <option value="all">Tous les roles</option>
             <option value="passenger">Passager</option>
             <option value="driver">Chauffeur</option>
@@ -119,7 +119,7 @@ export default function Users() {
                     <td className="px-6 py-4">{user.name || 'N/A'}</td>
                     <td className="px-6 py-4">{user.email || 'N/A'}</td>
                     <td className="px-6 py-4">
-                      <span className={`text-sm font-medium ${user.role === 'driver' ? 'text-blue-600' : user.role === 'admin' ? 'text-purple-600' : 'text-green-600'}`}>
+                      <span className={`text-sm font-medium ${user.role === 'driver' ? 'text-ink-950' : user.role === 'admin' ? 'text-purple-600' : 'text-green-600'}`}>
                         {user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'N/A'}
                       </span>
                     </td>
