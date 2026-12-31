@@ -9,7 +9,7 @@
  *   - 3-4 rides of test (completed, cancelled, etc.)
  */
 
-const { logger } = require('./services/loggingService')
+const { logger } = require('../services/loggingService')
 const bcrypt = require('bcryptjs')
 
 // Import dynamique pour éviter les erreurs circulaires
@@ -21,17 +21,17 @@ async function seed () {
 
   try {
     // Import de la configuration de la base de données
-    const dbConfig = require('../src/config/database')
+    const dbConfig = require('../config/database')
     sequelize = dbConfig.sequelize
 
     // Import des modèles
-    User = require('../src/models/User')
-    Driver = require('../src/models/Driver')
-    Vehicle = require('../src/models/Vehicle')
-    Ride = require('../src/models/Ride')
-    Payment = require('../src/models/Payment')
-    Rating = require('../src/models/Rating')
-    Promotion = require('../src/models/Promotion')
+    User = require('../models/User')
+    Driver = require('../models/Driver')
+    Vehicle = require('../models/Vehicle')
+    Ride = require('../models/Ride')
+    Payment = require('../models/Payment')
+    Rating = require('../models/Rating')
+    Promotion = require('../models/Promotion')
 
     // Test de la connexion
     console.log('[SEEDER] Testing database connection...')
