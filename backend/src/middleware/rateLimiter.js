@@ -62,7 +62,13 @@ const generalLimiter = rateLimit({
 const authLimiter = rateLimit({
   // Store will be set dynamically below
   windowMs: 5 * 60 * 1000, // 5 minutes
-  max: 5, // limit each IP to 5 attempts per windowMs
+  // Strict in production; generous for local development/demo where several
+  // seeded accounts are used from the same machine. Override with AUTH_RATE_LIMIT_MAX.
+  max: parseInt(
+    process.env.AUTH_RATE_LIMIT_MAX ||
+      (process.env.NODE_ENV === 'production' ? '5' : '100'),
+    10
+  ),
   message: 'Too many login attempts from this IP, please try again after 5 minutes',
   standardHeaders: true,
   legacyHeaders: false,
