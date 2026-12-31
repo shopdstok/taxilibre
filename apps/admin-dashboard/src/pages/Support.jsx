@@ -24,7 +24,7 @@ export default function Support() {
 
   const { data: tickets = [], isLoading, isError, error } = useQuery({
     queryKey: ['support-tickets'],
-    queryFn: adminAPI.getSupportTickets,
+    queryFn: () => adminAPI.getSupportTickets(),
   });
 
   const updateMutation = useMutation({

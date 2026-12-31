@@ -10,7 +10,8 @@ export default function Users() {
 
   const { data: users = [], isLoading, isError, error } = useQuery({
     queryKey: ['admin-users'],
-    queryFn: adminAPI.getUsers,
+    // Wrap so React Query's context object is not forwarded as axios params.
+    queryFn: () => adminAPI.getUsers(),
   });
 
   const toggleStatusMutation = useMutation({

@@ -10,7 +10,7 @@ const PIE_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
 export default function Revenue() {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['admin-revenue'],
-    queryFn: adminAPI.getRevenue,
+    queryFn: () => adminAPI.getRevenue(),
   });
 
   if (isLoading) {
