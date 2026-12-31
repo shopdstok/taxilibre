@@ -68,6 +68,15 @@ app.use(cors({
 
     if (!origin) return callback(null, true)
 
+    // Local development: allow any localhost/127.0.0.1 port plus Pinokio's
+    // https://<port>.localhost HTTPS proxy origins.
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      /^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/\d+\.localhost)$/.test(origin)
+    ) {
+      return callback(null, true)
+    }
+
     if (allowedOrigins.includes(origin)) {
       callback(null, true)
     } else {
