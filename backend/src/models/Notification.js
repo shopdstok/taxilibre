@@ -129,8 +129,8 @@ const Notification = sequelize.define('Notification', {
   indexes: [
     { fields: ["user_id"] },
     { fields: ["is_read"] },
-    { fields: ['type'] },
-    { fields: ['priority'] },
+    { fields: ["notification_type"] },
+    { fields: ["priority"] },
     { fields: ["created_at"] },
     { fields: ["expires_at"] },
     { fields: ["ride_id"] },

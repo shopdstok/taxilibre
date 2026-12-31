@@ -97,8 +97,8 @@ const Profile = sequelize.define('Profile', {
   underscored: true,
   indexes: [
     { fields: ["user_id"] },
-    { fields: ['language'] },
-    { fields: ['currency'] }
+    { fields: ["language"] },
+    { fields: ["currency"] }
   ]
 })
 

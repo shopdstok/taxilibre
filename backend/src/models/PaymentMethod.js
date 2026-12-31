@@ -52,11 +52,11 @@ const PaymentMethod = sequelize.define('PaymentMethod', {
   indexes: [
     {
       name: 'payment_methods_user_id_index',
-      fields: ['userId']
+      fields: ["userId"]
     },
     {
       name: 'payment_methods_default_index',
-      fields: ['userId', 'isDefault'],
+      fields: ["userId", "isDefault"],
       where: {
         isDefault: true
       }

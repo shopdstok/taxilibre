@@ -65,9 +65,9 @@ const User = sequelize.define('User', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { unique: true, fields: ['email'] },
-    { unique: true, fields: ['phone'], where: { phone: { [Op.not]: null } } },
-    { fields: ['role'] },
+    { unique: true, fields: ["email"] },
+    { unique: true, fields: ["phone"], where: { phone: { [Op.not]: null } } },
+    { fields: ["role"] },
     { fields: ["is_verified"] },
     { fields: ["is_active"] }
   ]

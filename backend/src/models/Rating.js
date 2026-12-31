@@ -193,7 +193,7 @@ const Rating = sequelize.define('Rating', {
     { unique: true, fields: ["ride_id"] }, // One rating per ride
     { fields: ["from_user_id"] },
     { fields: ["to_user_id"] },
-    { fields: ['score'] },
+    { fields: ["score"] },
     { fields: ["is_complaint"] },
     { fields: ["complaint_status"] },
     { fields: ["is_flagged"] },

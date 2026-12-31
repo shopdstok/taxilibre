@@ -291,7 +291,7 @@ const Ride = sequelize.define('Ride', {
   indexes: [
     { fields: ["passenger_id"] },
     { fields: ["driver_id"] },
-    { fields: ['status'] },
+    { fields: ["status"] },
     { fields: ["pickup_lat", "pickup_lng"] },
     { fields: ["dropoff_lat", "dropoff_lng"] },
     { fields: ["pickup_zone_id"] },

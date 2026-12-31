@@ -163,10 +163,10 @@ const PricingZone = sequelize.define('PricingZone', {
   timestamps: true,
   underscored: true,
   indexes: [
-    { fields: ['status'] },
-    { fields: ['priority'] },
+    { fields: ["status"] },
+    { fields: ["priority"] },
     // Spatial index for efficient geo queries
-    { type: 'SPATIAL', fields: ['boundaries'] }
+    { type: 'SPATIAL', fields: ["boundaries"] }
   ]
 })
 

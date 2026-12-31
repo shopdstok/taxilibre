@@ -102,7 +102,7 @@ const Vehicle = sequelize.define('Vehicle', {
   indexes: [
     { unique: true, fields: ["license_plate"] },
     { fields: ["driver_id"] },
-    { fields: ['type'] },
+    { fields: ["vehicle_type"] },
     { fields: ["is_accessible"] }
   ]
 })
