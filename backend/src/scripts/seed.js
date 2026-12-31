@@ -123,31 +123,31 @@ async function seed () {
     // 4. Créer quelques promotions
     console.log('[SEEDER] Creating promotions...')
     const promotions = []
+    const day = 86400000
 
-    // Promotion 10% de réduction
     const promo1 = await Promotion.create({
       code: 'WELCOME10',
-      type: 'percentage',
-      value: 10.0,
-      minPriceCents: 500, // 5.00€
-      maxDiscountCents: 500, // 5.00€ max
-      validFrom: new Date(Date.now() - 86400000), // Hier
-      validTo: new Date(Date.now() + 86400000 * 30), // Dans 30 jours
-      isActive: true
+      description: '10% de réduction de bienvenue',
+      discountType: 'PERCENTAGE',
+      discountValue: 10,
+      maxDiscountAmount: 5,
+      minimumFare: 5,
+      validFrom: new Date(Date.now() - day),
+      validUntil: new Date(Date.now() + day * 30),
+      status: 'ACTIVE'
     }, { transaction })
     promotions.push(promo1)
     console.log('[SEEDER] Promotion created: ' + promo1.code)
 
-    // Promotion 2€ de réduction
     const promo2 = await Promotion.create({
       code: 'SAVE2EURO',
-      type: 'fixed',
-      value: 2.0,
-      minPriceCents: 1000, // 10.00€
-      maxDiscountCents: 200, // 2.00€
-      validFrom: new Date(Date.now() - 86400000), // Hier
-      validTo: new Date(Date.now() + 86400000 * 60), // Dans 60 jours
-      isActive: true
+      description: '2 EUR de réduction',
+      discountType: 'FIXED_AMOUNT',
+      discountValue: 2,
+      minimumFare: 10,
+      validFrom: new Date(Date.now() - day),
+      validUntil: new Date(Date.now() + day * 60),
+      status: 'ACTIVE'
     }, { transaction })
     promotions.push(promo2)
     console.log('[SEEDER] Promotion created: ' + promo2.code)
@@ -156,22 +156,41 @@ async function seed () {
     console.log('[SEEDER] Creating test rides...')
     const rides = []
 
+    const fare = (base, dist, time, fee) => ({
+      baseFare: base,
+      distanceFare: dist,
+      timeFare: time,
+      subtotal: base + dist + time,
+      serviceFee: fee,
+      totalFare: base + dist + time + fee,
+      driverEarnings: base + dist + time,
+      platformFee: fee
+    })
+
     // Course 1: Complétée
     const ride1 = await Ride.create({
       passengerId: passengers[0].id,
       driverId: drivers[0].driver.id,
-      status: 'completed',
-      originLat: 48.8566,
-      originLng: 2.3522,
-      destinationLat: 48.8606,
-      destinationLng: 2.3376,
-      distanceMeters: 1500, // 1.5 km
-      durationSeconds: 300, // 5 minutes
-      priceCents: 450, // 4.50€
-      currency: 'EUR',
-      paymentStatus: 'succeeded',
-      startedAt: new Date(Date.now() - 86400000 * 2), // Il y a 2 jours
-      completedAt: new Date(Date.now() - 86400000 * 2 + 300) // Il y a 2 jours + 5 min
+      vehicleId: vehicles[0].id,
+      status: 'COMPLETED',
+      pickupAddress: '1 Rue de Rivoli, Paris',
+      pickupLat: 48.8566,
+      pickupLng: 2.3522,
+      dropoffAddress: '5 Avenue des Champs-Élysées, Paris',
+      dropoffLat: 48.8606,
+      dropoffLng: 2.3376,
+      vehicleType: 'ECONOMY',
+      distance: 1.5,
+      duration: 300,
+      ...fare(2.5, 1.5, 0.5, 0.9),
+      requestedAt: new Date(Date.now() - day * 2),
+      driverAssignedAt: new Date(Date.now() - day * 2 + 60000),
+      startedAt: new Date(Date.now() - day * 2 + 120000),
+      completedAt: new Date(Date.now() - day * 2 + 420000),
+      passengerRating: 5,
+      driverRating: 5,
+      passengerReview: 'Excellent service, very professional driver!',
+      driverReview: 'Great passenger, smooth ride.'
     }, { transaction })
     rides.push(ride1)
     console.log('[SEEDER] Completed ride created: ' + ride1.id)
@@ -179,10 +198,13 @@ async function seed () {
     // Créer le paiement pour la course 1
     await Payment.create({
       rideId: ride1.id,
-      stripePaymentIntentId: 'pi_test_' + ride1.id,
-      amountCents: 450,
+      amount: ride1.totalFare,
       currency: 'EUR',
-      status: 'succeeded'
+      method: 'CARD',
+      status: 'CAPTURED',
+      platformFee: ride1.platformFee,
+      driverEarnings: ride1.driverEarnings,
+      processedAt: ride1.completedAt
     }, { transaction })
     console.log('[SEEDER] Payment created for completed ride: ' + ride1.id)
 
@@ -200,17 +222,23 @@ async function seed () {
     const ride2 = await Ride.create({
       passengerId: passengers[1].id,
       driverId: drivers[1].driver.id,
-      status: 'cancelled',
-      originLat: 48.8738,
-      originLng: 2.2950,
-      destinationLat: 48.8584,
-      destinationLng: 2.2945,
-      distanceMeters: 2100, // 2.1 km
-      durationSeconds: 420, // 7 minutes
-      priceCents: 630, // 6.30€
-      currency: 'EUR',
-      paymentStatus: 'pending',
-      cancelledAt: new Date(Date.now() - 86400000) // Hier
+      vehicleId: vehicles[1].id,
+      status: 'CANCELLED_BY_PASSENGER',
+      pickupAddress: '10 Boulevard Haussmann, Paris',
+      pickupLat: 48.8738,
+      pickupLng: 2.2950,
+      dropoffAddress: '20 Rue de la Paix, Paris',
+      dropoffLat: 48.8584,
+      dropoffLng: 2.2945,
+      vehicleType: 'COMFORT',
+      distance: 2.1,
+      duration: 420,
+      ...fare(3.0, 2.0, 1.0, 1.0),
+      requestedAt: new Date(Date.now() - day),
+      driverAssignedAt: new Date(Date.now() - day + 60000),
+      cancelledAt: new Date(Date.now() - day + 300000),
+      cancelledBy: 'PASSENGER',
+      cancellationReason: 'Changed plans'
     }, { transaction })
     rides.push(ride2)
     console.log('[SEEDER] Cancelled ride created: ' + ride2.id)
@@ -218,17 +246,18 @@ async function seed () {
     // Course 3: En attente
     const ride3 = await Ride.create({
       passengerId: passengers[2].id,
-      driverId: null, // Pas encore attribué
-      status: 'requested',
-      originLat: 48.8848,
-      originLng: 2.3469,
-      destinationLat: 48.8566,
-      destinationLng: 2.3522,
-      distanceMeters: 1800, // 1.8 km
-      durationSeconds: 360, // 6 minutes
-      priceCents: 540, // 5.40€
-      currency: 'EUR',
-      paymentStatus: 'pending'
+      status: 'PENDING',
+      pickupAddress: '30 Rue du Faubourg Saint-Honoré, Paris',
+      pickupLat: 48.8848,
+      pickupLng: 2.3469,
+      dropoffAddress: '1 Rue de Rivoli, Paris',
+      dropoffLat: 48.8566,
+      dropoffLng: 2.3522,
+      vehicleType: 'ECONOMY',
+      distance: 1.8,
+      duration: 360,
+      ...fare(2.5, 1.6, 0.7, 0.9),
+      requestedAt: new Date()
     }, { transaction })
     rides.push(ride3)
     console.log('[SEEDER] Requested ride created: ' + ride3.id)
