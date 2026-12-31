@@ -106,10 +106,11 @@ async function seed () {
       // Créer le véhicule associé
       const vehicle = await Vehicle.create({
         driverId: driver.id,
+        type: i === 1 ? 'ECONOMY' : 'COMFORT',
         brand: i === 1 ? 'Toyota' : 'Honda',
         model: i === 1 ? 'Prius' : 'Civic',
         color: i === 1 ? 'Blue' : 'Red',
-        plateNumber: `TAXI00${i}`,
+        licensePlate: `TAXI-00${i}`,
         year: 2020 + i,
         seats: 4,
         isApproved: true
