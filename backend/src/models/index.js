@@ -42,7 +42,8 @@ db.Sequelize = Sequelize
 // Define all associations as per specifications
 
 // User associations
-db.User.hasMany(db.Profile, { foreignKey: 'userId', onDelete: 'CASCADE' })
+db.User.hasOne(db.Profile, { foreignKey: 'userId', as: 'profile', onDelete: 'CASCADE' })
+db.User.hasOne(db.Driver, { foreignKey: 'userId', as: 'driver', onDelete: 'CASCADE' })
 db.User.hasMany(db.Ride, { foreignKey: 'passengerId', as: 'passengerRides', onDelete: 'SET NULL' })
 db.User.hasMany(db.Payment, { foreignKey: 'userId', onDelete: 'CASCADE' })
 db.User.hasMany(db.Rating, { foreignKey: 'fromUserId', as: 'ratingsGiven', onDelete: 'CASCADE' })
@@ -53,7 +54,7 @@ db.User.hasMany(db.Notification, { foreignKey: 'userId', onDelete: 'CASCADE' }) 
 db.User.hasMany(db.PaymentMethod, { foreignKey: 'userId', onDelete: 'CASCADE' }) // Added
 
 // Profile associations
-db.Profile.belongsTo(db.User, { foreignKey: 'userId', onDelete: 'CASCADE' })
+db.Profile.belongsTo(db.User, { foreignKey: 'userId', as: 'user', onDelete: 'CASCADE' })
 
 // Driver associations
 db.Driver.belongsTo(db.User, { foreignKey: 'userId', onDelete: 'CASCADE' })

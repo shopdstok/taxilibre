@@ -1,4 +1,5 @@
-FROM nginx:alpine
+FROM nginx:1.27-alpine
 
-# Copier la configuration nginx
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Full main-context configuration (replaces the stock nginx.conf,
+# which would otherwise also try to load conf.d/default.conf)
+COPY nginx.conf /etc/nginx/nginx.conf

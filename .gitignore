@@ -24,3 +24,4 @@ Thumbs.db
 
 # Desloppify local state
 .desloppify/
+gateway-nginx/ssl/

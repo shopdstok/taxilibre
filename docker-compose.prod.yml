@@ -19,7 +19,6 @@
 services:
   db:
     image: postgis/postgis:15-3.4-alpine
-    container_name: taxilibre-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
@@ -37,7 +36,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: taxilibre-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
     environment:
@@ -54,7 +52,6 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: taxilibre-backend
     restart: unless-stopped
     env_file: .env.production
     environment:
@@ -64,6 +61,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
+      DB_SSL: "false"   # internal Docker network — no TLS on Postgres
     volumes:
       - backend_uploads:/app/uploads
     depends_on:
@@ -80,7 +78,6 @@ services:
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-https://api.taxilibre.com}
         VITE_WS_URL: ${PUBLIC_API_URL:-https://api.taxilibre.com}
-    container_name: taxilibre-passenger-web
     restart: unless-stopped
     depends_on: [backend]
     networks: [internal]
@@ -92,7 +89,6 @@ services:
       args:
         # driver-web appends endpoints to this base — MUST include /api/v1
         VITE_API_URL: ${PUBLIC_API_URL:-https://api.taxilibre.com}/api/v1
-    container_name: taxilibre-driver-web
     restart: unless-stopped
     depends_on: [backend]
     networks: [internal]
@@ -104,7 +100,6 @@ services:
       args:
         # admin endpoints already contain /api/v1 — base WITHOUT the suffix
         VITE_API_BASE_URL: ${PUBLIC_API_URL:-https://api.taxilibre.com}
-    container_name: taxilibre-admin-dashboard
     restart: unless-stopped
     depends_on: [backend]
     networks: [internal]
@@ -112,7 +107,6 @@ services:
   gateway:
     build:
       context: ./gateway-nginx
-    container_name: taxilibre-gateway
     restart: unless-stopped
     ports:
       - "80:80"

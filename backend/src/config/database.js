@@ -91,10 +91,13 @@ const configuredDbHost = process.env.DB_HOST || process.env.POSTGRES_HOST || (()
   }
 })()
 const isLocalDatabase = ['localhost', '127.0.0.1', '::1'].includes(configuredDbHost)
+// DB_SSL=false disables SSL entirely (e.g. Postgres inside the same Docker
+// network). Default keeps SSL required for non-local hosts in production.
+const dbSslDisabled = process.env.DB_SSL === 'false'
 const dialectOptions = isProduction
   ? {
       host: configuredDbHost,
-      ssl: isLocalDatabase ? false : { require: true, rejectUnauthorized: true },
+      ssl: dbSslDisabled || isLocalDatabase ? false : { require: true, rejectUnauthorized: true },
       connectTimeout: 10000
     }
   : {
