@@ -2,6 +2,17 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminAPI } from '../services/api.js';
 
+const DRIVER_STATUS_META = {
+  AVAILABLE: { label: 'En ligne', cls: 'bg-green-100 text-green-700' },
+  OFFLINE: { label: 'Hors ligne', cls: 'bg-gray-100 text-gray-600' },
+  BUSY: { label: 'Occupé', cls: 'bg-yellow-100 text-yellow-700' },
+  ON_RIDE: { label: 'En course', cls: 'bg-brand-100 text-brand-800' },
+  SUSPENDED: { label: 'Suspendu', cls: 'bg-red-100 text-red-700' },
+  active: { label: 'Actif', cls: 'bg-green-100 text-green-700' },
+  inactive: { label: 'Inactif', cls: 'bg-gray-100 text-gray-600' },
+  suspended: { label: 'Suspendu', cls: 'bg-red-100 text-red-700' },
+};
+
 export default function Drivers() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -142,8 +153,8 @@ export default function Drivers() {
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
-          <table className="w-full">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-x-auto">
+          <table className="w-full min-w-[860px]">
             <thead className="bg-ink-50 border-b border-ink-950/8">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Nom</th>
@@ -167,19 +178,17 @@ export default function Drivers() {
                     <td className="px-6 py-4">{driver.name || 'N/A'}</td>
                     <td className="px-6 py-4">{driver.email || 'N/A'}</td>
                     <td className="px-6 py-4">
-                      <span
-                        className={`px-3 py-1 rounded-full text-sm ${
-                          driver.status === 'active'
-                            ? 'bg-green-100 text-green-700'
-                            : driver.status === 'inactive'
-                            ? 'bg-yellow-100 text-yellow-700'
-                            : driver.status === 'suspended'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}
-                      >
-                        {driver.status?.charAt(0).toUpperCase() + driver.status?.slice(1) || 'N/A'}
-                      </span>
+                      {(() => {
+                        const meta = DRIVER_STATUS_META[driver.status] || {
+                          label: driver.status || 'N/A',
+                          cls: 'bg-gray-100 text-gray-700',
+                        }
+                        return (
+                          <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${meta.cls}`}>
+                            {meta.label}
+                          </span>
+                        )
+                      })()}
                     </td>
                     <td className="px-6 py-4">⭐ {Number(driver.rating ?? 0).toFixed(1)}</td>
                     <td className="px-6 py-4">
@@ -189,28 +198,30 @@ export default function Drivers() {
                         <span className="text-red-600">En attente</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex space-x-2">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <button
                           onClick={() =>
                             handleUpdateStatus(
                               driver.id,
-                              driver.status === 'active' ? 'inactive' : 'active'
+                              driver.status === 'AVAILABLE' || driver.status === 'active'
+                                ? 'inactive'
+                                : 'active'
                             )
                           }
-                          className="bg-ink-950 text-white px-3 py-1 rounded hover:bg-opacity-90"
+                          className="shrink-0 whitespace-nowrap bg-ink-950 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-ink-800 transition"
                         >
-                          {driver.status === 'active' ? 'Désactiver' : 'Activer'}
+                          {driver.status === 'AVAILABLE' || driver.status === 'active' ? 'Désactiver' : 'Activer'}
                         </button>
                         <button
                           onClick={() => handleSuspend(driver.id)}
-                          className="bg-orange-600 text-white px-3 py-1 rounded hover:bg-opacity-90"
+                          className="shrink-0 whitespace-nowrap bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-orange-700 transition"
                         >
                           Suspendre
                         </button>
                         <button
                           onClick={() => handleDelete(driver.id)}
-                          className="bg-red-600 text-white px-3 py-1 rounded hover:bg-opacity-90"
+                          className="shrink-0 whitespace-nowrap bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-700 transition"
                         >
                           Supprimer
                         </button>

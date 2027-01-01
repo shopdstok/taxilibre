@@ -182,18 +182,29 @@ router.get('/drivers/:id', async (req, res, next) => {
   } catch (error) { next(error) }
 })
 
+// Admin action tokens -> real Postgres enum labels
+// (drivers.status: OFFLINE/AVAILABLE/BUSY/ON_RIDE;
+//  drivers.verification_status: PENDING/APPROVED/REJECTED).
+const DRIVER_STATUS_MAP = {
+  active: { status: 'AVAILABLE', verificationStatus: 'APPROVED' },
+  approved: { status: 'AVAILABLE', verificationStatus: 'APPROVED' },
+  inactive: { status: 'OFFLINE' },
+  pending: { verificationStatus: 'PENDING' },
+  rejected: { status: 'OFFLINE', verificationStatus: 'REJECTED' },
+  suspended: { status: 'OFFLINE', verificationStatus: 'REJECTED' },
+}
+
 router.put('/drivers/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body
-    if (!['active', 'inactive', 'suspended', 'pending', 'rejected'].includes(status)) {
+    const mapping = DRIVER_STATUS_MAP[status]
+    if (!mapping) {
       throw new AppError('Invalid status', 400)
     }
     const driver = await Driver.findByPk(req.params.id)
     if (!driver) throw new AppError('Driver not found', 404)
-    driver.verificationStatus = status === 'active' ? 'approved' : status === 'rejected' ? 'rejected' : driver.verificationStatus
-    driver.status = status
-    if (status === 'approved' || status === 'active') driver.approvedAt = new Date()
-    if (status === 'rejected') driver.rejectionReason = req.body.reason || 'Rejected by admin'
+    if (mapping.status) driver.status = mapping.status
+    if (mapping.verificationStatus) driver.verificationStatus = mapping.verificationStatus
     await driver.save()
     res.json({ success: true, data: driver, message: `Driver status updated to ${status}` })
   } catch (error) { next(error) }
@@ -201,11 +212,12 @@ router.put('/drivers/:id/status', async (req, res, next) => {
 
 router.post('/drivers/:id/suspend', async (req, res, next) => {
   try {
-    const { reason } = req.body
     const driver = await Driver.findByPk(req.params.id)
     if (!driver) throw new AppError('Driver not found', 404)
-    driver.status = 'suspended'
-    driver.suspensionReason = reason || 'Suspended by admin'
+    // No SUSPENDED label exists in the status enum; suspension is represented
+    // by a REJECTED verification state and an OFFLINE availability status.
+    driver.status = 'OFFLINE'
+    driver.verificationStatus = 'REJECTED'
     await driver.save()
     res.json({ success: true, data: driver, message: 'Driver suspended' })
   } catch (error) { next(error) }

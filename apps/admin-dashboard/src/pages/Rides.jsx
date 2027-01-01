@@ -100,7 +100,7 @@ export default function Rides() {
         </div>
 
         {/* Tableau */}
-        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white rounded-2xl border border-ink-950/8 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-x-auto">
           <table className="w-full">
             <thead className="bg-ink-50 border-b border-ink-950/8">
               <tr>

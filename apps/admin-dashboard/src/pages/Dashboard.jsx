@@ -106,18 +106,18 @@ export default function Dashboard() {
                       <p className="font-semibold">{driver.name || `Chauffeur #${driver.id}`}</p>
                       <p className="text-sm text-gray-600">En attente de vérification</p>
                     </div>
-                    <div className="space-x-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => approveMutation.mutate(driver.id)}
                         disabled={approveMutation.isPending}
-                        className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 disabled:opacity-50 text-sm"
+                        className="whitespace-nowrap bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 text-xs font-semibold transition"
                       >
                         Approuver
                       </button>
                       <button
                         onClick={() => rejectMutation.mutate(driver.id)}
                         disabled={rejectMutation.isPending}
-                        className="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 disabled:opacity-50 text-sm"
+                        className="whitespace-nowrap bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 disabled:opacity-50 text-xs font-semibold transition"
                       >
                         Rejeter
                       </button>
