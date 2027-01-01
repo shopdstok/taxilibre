@@ -34,8 +34,9 @@ const register = async (req, res, next) => {
       throw new AppError('Only passenger and driver registration is allowed', 403, 'ROLE_REGISTRATION_FORBIDDEN')
     }
 
-    if (typeof password !== 'string' || password.length < 12) {
-      throw new AppError('Password must be at least 12 characters', 400, 'WEAK_PASSWORD')
+    // Aligned with validators/authValidator.js (minimum 8 characters).
+    if (typeof password !== 'string' || password.length < 8) {
+      throw new AppError('Password must be at least 8 characters', 400, 'WEAK_PASSWORD')
     }
 
     const existingUser = await User.findOne({ where: { email } })

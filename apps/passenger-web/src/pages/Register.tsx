@@ -40,7 +40,20 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await register(formData);
+      // The API expects a single `name` field; the form collects first/last name.
+      const result = await register({
+        name: [formData.firstName, formData.lastName].filter(Boolean).join(' ').trim(),
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        role: 'passenger',
+      });
+      if (!result?.success) {
+        setError(result?.error || "Erreur lors de l'inscription");
+        return;
+      }
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Erreur lors de l\'inscription');

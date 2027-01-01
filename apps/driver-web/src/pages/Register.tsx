@@ -35,6 +35,7 @@ const RegisterPage = () => {
         email: formData.email,
         phone: formData.phone,
         password: formData.password,
+        role: 'driver',
       });
       toast.success('Inscription réussie ! Veuillez valider vos documents.');
       navigate('/login');
