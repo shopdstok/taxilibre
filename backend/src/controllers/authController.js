@@ -503,6 +503,130 @@ const verifyEmailOTP = async (req, res, next) => {
   }
 }
 
+// ─── Firebase Auth ────────────────────────────────────────────────────────────
+const { initFirebaseAdmin, getAuth } = require('../config/firebase')
+const crypto = require('crypto')
+
+function generateRandomPassword () {
+  return crypto.randomBytes(24).toString('base64url')
+}
+
+/**
+ * Inscription via Firebase Auth.
+ * Le frontend crée le compte avec le SDK Firebase (createUserWithEmailAndPassword),
+ * puis envoie l'idToken. Le backend vérifie le token, crée/liait l'utilisateur
+ * dans Postgres (User + Profile + Driver si nécessaire) et émet les JWT de l'app.
+ */
+const firebaseSignup = async (req, res, next) => {
+  try {
+    const { idToken, name, phone, role } = req.body
+
+    if (!idToken) {
+      throw new AppError('Firebase ID token required', 400, 'FIREBASE_TOKEN_REQUIRED')
+    }
+
+    const adminAuth = getAuth()
+    const decodedToken = await adminAuth.verifyIdToken(idToken)
+    const { email, uid: firebaseUid } = decodedToken
+
+    if (!email) {
+      throw new AppError('Firebase account has no email', 400, 'FIREBASE_NO_EMAIL')
+    }
+
+    // Chercher si l'utilisateur existe déjà dans Postgres (lien par email)
+    let user = await User.findOne({ where: { email } })
+
+    if (!user) {
+      // Aucun compte Postgres : on en crée un. Le mot de passe est aléatoire
+      // (l'utilisateur ne s'authentifie jamais avec — Firebase gère l'auth).
+      const randomPassword = generateRandomPassword()
+      const nameParts = (name || email.split('@')[0]).trim().split(' ')
+      const firstName = nameParts[0] || email.split('@')[0]
+      const lastName = nameParts.slice(1).join(' ') || ''
+
+      user = await User.sequelize.transaction(async (transaction) => {
+        const createdUser = await User.create({
+          email,
+          passwordHash: randomPassword,
+          role: role || 'passenger',
+        }, { transaction })
+
+        await Profile.create({
+          userId: createdUser.id,
+          firstName,
+          lastName,
+          phone: phone || null,
+          language: 'fr',
+          currency: 'EUR',
+        }, { transaction })
+
+        if (role === 'driver') {
+          await Driver.create({
+            userId: createdUser.id,
+            status: 'OFFLINE',
+            isVerified: false,
+            walletBalance: 0,
+            payoutMethod: 'WEEKLY',
+          }, { transaction })
+        }
+
+        return createdUser
+      })
+    } else {
+      // Compte existant : on peut stocker le firebaseUid pour référence future
+      // (le schéma actuel n'a pas de colonne firebaseUid, on laisse tel quel)
+    }
+
+    const tokens = await jwtService.generateTokenPair(user)
+    const userWithProfile = await User.findByPk(user.id, {
+      include: [{ model: Profile, as: 'profile' }]
+    })
+
+    sendSuccess(res, { user: userWithProfile.toJSON(), tokens }, 'Account created via Firebase', 201)
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Connexion via Firebase Auth.
+ * Le frontend se connecte avec le SDK Firebase (signInWithEmailAndPassword),
+ * puis envoie l'idToken. Le backend vérifie le token, trouve l'utilisateur
+ * dans Postgres par email et émet les JWT de l'app.
+ */
+const firebaseLogin = async (req, res, next) => {
+  try {
+    const { idToken } = req.body
+
+    if (!idToken) {
+      throw new AppError('Firebase ID token required', 400, 'FIREBASE_TOKEN_REQUIRED')
+    }
+
+    const adminAuth = getAuth()
+    const decodedToken = await adminAuth.verifyIdToken(idToken)
+    const { email } = decodedToken
+
+    if (!email) {
+      throw new AppError('Firebase account has no email', 400, 'FIREBASE_NO_EMAIL')
+    }
+
+    const user = await User.findOne({ where: { email } })
+
+    if (!user) {
+      throw new AppError('User not found. Please register first.', 404, 'USER_NOT_FOUND')
+    }
+
+    const tokens = await jwtService.generateTokenPair(user)
+    const userWithProfile = await User.findByPk(user.id, {
+      include: [{ model: Profile, as: 'profile' }]
+    })
+
+    sendSuccess(res, { user: userWithProfile.toJSON(), tokens }, 'Logged in via Firebase', 200)
+  } catch (error) {
+    next(error)
+  }
+}
+
 // ─── Exports ──────────────────────────────────────────────────────────────────
 module.exports = {
   register,
@@ -520,5 +644,7 @@ module.exports = {
   sendEmailOTP,
   verifyEmailOTP,
   oauthRedirect,
-  oauthCallback
+  oauthCallback,
+  firebaseSignup,
+  firebaseLogin
 }

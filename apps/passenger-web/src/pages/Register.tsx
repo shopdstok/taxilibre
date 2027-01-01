@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import api from '../services/api';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../services/firebase';
 
 // Define types for our form data
 interface RegisterFormData {
@@ -40,23 +43,35 @@ export default function Register() {
 
     setLoading(true);
     try {
-      // The API expects a single `name` field; the form collects first/last name.
-      const result = await register({
+      // 1) Créer le compte dans Firebase Auth (e-mail + mot de passe réels)
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      );
+      const idToken = await userCredential.user.getIdToken();
+
+      // 2) Créer/liaison du compte dans l'API (User + Profile + Driver si nécessaire)
+      const result = await api.post('/api/v1/auth/firebase/signup', {
+        idToken,
         name: [formData.firstName, formData.lastName].filter(Boolean).join(' ').trim(),
-        firstName: formData.firstName,
-        lastName: formData.lastName,
         email: formData.email,
         phone: formData.phone,
-        password: formData.password,
         role: 'passenger',
       });
-      if (!result?.success) {
-        setError(result?.error || "Erreur lors de l'inscription");
+
+      if (!result.data?.success) {
+        setError(result.data?.error || "Erreur lors de l'inscription");
         return;
       }
+
+      const { tokens } = result.data.data;
+      localStorage.setItem('accessToken', tokens.accessToken);
+      localStorage.setItem('refreshToken', tokens.refreshToken);
+      api.defaults.headers.common['Authorization'] = `Bearer ${tokens.accessToken}`;
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Erreur lors de l\'inscription');
+      setError(err.response?.data?.message || err.message || 'Erreur lors de l\'inscription');
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import api from '../services/api';
 import { Spinner } from '../components/Spinner';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../services/firebase';
 
 interface LoginFormData {
   email: string;
@@ -62,17 +65,25 @@ const Login = () => {
     e.preventDefault();
 
     if (!validateForm()) return;
-
-    const result = await login(formData.email, formData.password);
-
-    if (result.success) {
-      if (result.user?.role === 'admin') {
-        window.location.href = '/admin/';
-      } else if (result.user?.role === 'driver') {
-        window.location.href = '/driver/';
-      } else {
-        navigate(from, { replace: true });
+    setLoading(true);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, formData.email, formData.password);
+      const idToken = await userCredential.user.getIdToken();
+      const result = await api.post('/api/v1/auth/firebase/login', { idToken });
+      if (!result.data?.success) {
+        setError(result.data?.error || "Erreur de connexion");
+        setLoading(false);
+        return;
       }
+      const { tokens } = result.data.data;
+      localStorage.setItem('accessToken', tokens.accessToken);
+      localStorage.setItem('refreshToken', tokens.refreshToken);
+      api.defaults.headers.common['Authorization'] = `Bearer ${tokens.accessToken}`;
+      navigate(from, { replace: true });
+    } catch (err: any) {
+      setError(err.response?.data?.message || err.message || 'Erreur de connexion');
+    } finally {
+      setLoading(false);
     }
   };
 

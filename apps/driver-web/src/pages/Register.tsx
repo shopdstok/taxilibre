@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { authAPI } from '@/api/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import toast from 'react-hot-toast';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/services/firebase';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -30,17 +31,36 @@ const RegisterPage = () => {
 
     setLoading(true);
     try {
-      await authAPI.register({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        password: formData.password,
-        role: 'driver',
+      // 1) Créer le compte Firebase (e-mail + mot de passe réels)
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      );
+      const idToken = await userCredential.user.getIdToken();
+
+      // 2) Créer/liaison du compte dans l'API (User + Profile + Driver)
+      const res = await fetch('http://127.0.0.1:3003/api/v1/auth/firebase/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idToken,
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          role: 'driver',
+        }),
       });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data?.error || "Erreur d'inscription");
+        return;
+      }
+
       toast.success('Inscription réussie ! Veuillez valider vos documents.');
       navigate('/login');
     } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Erreur d\'inscription');
+      toast.error(error?.response?.data?.error || error.message || 'Erreur d\'inscription');
     } finally {
       setLoading(false);
     }

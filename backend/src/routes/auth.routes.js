@@ -56,6 +56,57 @@ router.post('/register', authLimiter, authValidators.register, authController.re
 
 /**
  * @swagger
+ * /auth/firebase/signup:
+ *   post:
+ *     summary: Inscription via Firebase Auth
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [idToken]
+ *             properties:
+ *               idToken:
+ *                 type: string
+ *               name:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               role:
+ *                 type: string
+ *                 enum: [passenger, driver]
+ *     responses:
+ *       201:
+ *         description: Compte Firebase créé et lié à Postgres
+ */
+router.post('/firebase/signup', authLimiter, authController.firebaseSignup)
+
+/**
+ * @swagger
+ * /auth/firebase/login:
+ *   post:
+ *     summary: Connexion via Firebase Auth
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [idToken]
+ *             properties:
+ *               idToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Connexion Firebase réussie
+ */
+router.post('/firebase/login', authLimiter, authController.firebaseLogin)
+
+/**
+ * @swagger
  * /auth/login:
  *   post:
  *     summary: Connexion utilisateur

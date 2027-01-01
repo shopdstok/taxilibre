@@ -1,31 +1,41 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useSession } from '@/context/AuthContext';
-import { authAPI } from '@/api/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import toast from 'react-hot-toast';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/services/firebase';
 import { TruckIcon, Banknote, MapPinIcon } from 'lucide-react';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useSession();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await authAPI.login({ email, password });
-      const { tokens } = response.data.data;
-      login(tokens.accessToken);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const idToken = await userCredential.user.getIdToken();
+      const res = await fetch('http://127.0.0.1:3003/api/v1/auth/firebase/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data?.error || 'Erreur de connexion');
+        return;
+      }
+      const { tokens } = data.data;
+      localStorage.setItem('token', tokens.accessToken);
       localStorage.setItem('refreshToken', tokens.refreshToken);
       toast.success('Bienvenue !');
       navigate('/dashboard');
     } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Erreur de connexion');
+      toast.error(error?.response?.data?.error || error.message || 'Erreur de connexion');
     } finally {
       setLoading(false);
     }
